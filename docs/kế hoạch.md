@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-12-01 (nhánh `feature/backlog` — mục 6.2 khung dưới Nguồn/Hiệu ứng/MIDI theo ảnh BandLab Studio; trước đó editor theo vibe BandLab, theme mặc định tối; 2026-11-30 làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-12-01 (nhánh `feature/backlog` — mục 6.2 thêm menu + Add Track theo ảnh BandLab; khung dưới Nguồn/Hiệu ứng/MIDI; trước đó editor theo vibe BandLab, theme mặc định tối; 2026-11-30 làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -511,6 +511,23 @@ Bấm một lần vào clip trên timeline thì chọn clip đó và chuyển kh
 - Clip **audio** mở phần điều khiển track đang có: volume, pan, EQ (nút bật), reverb, delay.
 - Clip **MIDI hoặc drum** mở Piano Roll đang có (`PianoRoll.tsx`), đúng clip vừa bấm.
 - Chưa làm ở lát này: AutoPitch, chọn micro, nút giám sát, lưới pad 808, bàn phím ảo, chuỗi thẻ FX.
+
+#### Nút + Add Track mở menu chọn loại
+
+Hiện nút **+ Add Track** tạo ngay một track audio. Ảnh BandLab bấm nút đó thì mở một menu ngay dưới nút, tiêu đề kiểu "Bài hát mới", mỗi dòng là một loại track có icon màu và một câu mô tả. Bấm ra ngoài hoặc bấm lại nút thì đóng menu.
+
+Sáu dòng trên ảnh và cách làm:
+
+| Dòng trên ảnh | Tạo track | Lần này |
+|---------------|-----------|---------|
+| Giọng nói / Âm thanh | `audio` | Làm. Mô tả ghi thu âm. AutoPitch chưa có nên không hứa trên câu mô tả |
+| Nhạc cụ ảo | `synth` | Làm. Mở Piano Roll của track vừa tạo |
+| Máy đánh trống | `drum` | Làm. Mở Piano Roll (lưới step để sau, mục Nguồn) |
+| Mẫu (biến một file thành nhạc cụ) | chưa có loại track | Hiện dòng, không bấm được, nhãn "Chưa có" |
+| Đàn guitar | chưa có loại riêng | Hiện dòng, không bấm được, nhãn "Chưa có" |
+| Bass | chưa có loại riêng | Hiện dòng, không bấm được, nhãn "Chưa có" |
+
+Ba dòng làm được phải tạo track thật, chọn track đó, và mở khung dưới đúng loại như phần đã chốt. Menu Track trên thanh trên (Add Audio / MIDI / Drum) gọi cùng một hàm, không tạo thêm đường riêng. Guitar và bass sau này là preset của nhạc cụ ảo, không cần loại track mới. Sampler cần một loại track riêng, để sau.
 
 #### Nguồn — những gì ảnh có và editor chưa có
 
