@@ -3,7 +3,7 @@
 export type Theme = "light" | "dark";
 
 export const THEME_KEY = "musiclab.theme";
-export const DEFAULT_THEME: Theme = "light";
+export const DEFAULT_THEME: Theme = "dark";
 
 export function readStoredTheme(): Theme {
   try {

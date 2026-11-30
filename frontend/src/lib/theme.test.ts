@@ -15,34 +15,35 @@ function fakeStorage(initial: Record<string, string> = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("theme", () => {
-  it("defaults to light when nothing (or junk) is stored", () => {
+  it("defaults to dark when nothing (or junk) is stored", () => {
+    expect(DEFAULT_THEME).toBe("dark");
     vi.stubGlobal("localStorage", fakeStorage());
-    expect(readStoredTheme()).toBe(DEFAULT_THEME);
+    expect(readStoredTheme()).toBe("dark");
     vi.stubGlobal("localStorage", fakeStorage({ [THEME_KEY]: "neon" }));
-    expect(readStoredTheme()).toBe("light");
+    expect(readStoredTheme()).toBe("dark");
   });
 
   it("round-trips the saved choice", () => {
     const store = fakeStorage();
     vi.stubGlobal("localStorage", store);
-    storeTheme("dark");
-    expect(store.data[THEME_KEY]).toBe("dark");
-    expect(readStoredTheme()).toBe("dark");
+    storeTheme("light");
+    expect(store.data[THEME_KEY]).toBe("light");
+    expect(readStoredTheme()).toBe("light");
   });
 
-  it("falls back to light when storage is unavailable", () => {
+  it("falls back to dark when storage is unavailable", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("blocked");
       },
     });
-    expect(readStoredTheme()).toBe("light");
+    expect(readStoredTheme()).toBe("dark");
   });
 
   it("writes the theme onto <html data-theme>", () => {
     const root = { dataset: {} as Record<string, string> };
     vi.stubGlobal("document", { documentElement: root });
-    applyTheme("dark");
-    expect(root.dataset.theme).toBe("dark");
+    applyTheme("light");
+    expect(root.dataset.theme).toBe("light");
   });
 });

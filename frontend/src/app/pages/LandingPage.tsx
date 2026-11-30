@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Music, Waves, Radio } from "lucide-react";
 import { MusicLabBrand } from "../components/MusicLabLogo";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { useLocaleStore } from "../../store/localeStore";
 import { t } from "../../lib/i18n";
 
@@ -11,8 +12,9 @@ export function LandingPage() {
     <div className="min-h-screen bg-ml-canvas font-sans">
       <nav className="flex items-center justify-between px-8 py-6 border-b border-ml-line bg-ml-surface">
         <MusicLabBrand />
-        <div className="flex items-center gap-4">
-          <Link to="/login" className="text-ml-fg-muted hover:text-ml-fg-strong transition-none text-sm">
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Link to="/login" className="text-ml-fg-muted hover:text-ml-fg-strong transition-colors text-sm font-medium">
             {t(locale, "landing.login")}
           </Link>
           <Link

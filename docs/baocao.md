@@ -4,7 +4,7 @@
 **Phạm vi:** Những gì đang có trong mã nguồn nhánh `deploy` (giao diện, quyền từng actor, luồng dùng).  
 **Không phải** bản kế hoạch tuần (`kế hoạch báo cáo.md`) hay báo cáo tiến độ tuần 1–2 (`báo cáo.md`).
 
-Giao diện chung: có **hai theme sáng/tối** (mặc định sáng, đổi bằng nút trên header hoặc menu avatar, nhớ theo trình duyệt). Màu lấy từ logo — navy `#101622` và accent cyan/teal; font Plus Jakarta Sans. Editor luôn dùng theme tối. Nút dạng pill, thẻ bo tròn, bóng mềm; toast góc dưới phải theo theme.
+Giao diện chung: có **hai theme sáng/tối** (mặc định tối, đổi bằng nút trên header, menu avatar hoặc trang chủ, nhớ theo trình duyệt). Màu lấy từ logo — navy `#101622` và accent cyan/teal; font Plus Jakarta Sans. Editor luôn dùng theme tối. Nút dạng pill, thẻ bo tròn, bóng mềm; toast góc dưới phải theo theme.
 
 Hệ thống chạy hai chế độ:
 

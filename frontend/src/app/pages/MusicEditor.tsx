@@ -29,7 +29,8 @@ import { t, tf, type I18nKey } from "../../lib/i18n";
 import { reportService } from "../../services/reports";
 import type { Asset, Clip, Track, TrackType } from "../../types";
 
-const TRACK_H = 64;
+const TRACK_H = 76; // px per track lane (headers and lanes share it so they stay aligned)
+const RULER_H = 26;
 const BARS = 32;
 
 const GRID_OPTIONS: Record<string, number> = { "1/4": 1, "1/8": 0.5, "1/16": 0.25, Off: 0 };
@@ -67,34 +68,23 @@ function LcdDisplay() {
   const tick = Math.floor((positionBeats % 1) * 4) + 1;
 
   return (
-    <div className="bg-ml-sunken border border-ml-line rounded-[2px] px-3 py-1 flex items-center gap-5 font-mono text-[11px] shadow-inner text-ml-accent-text">
-      <div className="flex flex-col items-center leading-tight">
-        <span className="text-[9px] text-ml-fg-subtle uppercase">{t(locale, "ed.lcd.time")}</span>
-        <span className="text-[13px] tracking-wide tabular-nums">
-          {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}.{String(cs).padStart(2, "0")}
-        </span>
-      </div>
-      <div className="w-px h-5 bg-ml-raised" />
-      <div className="flex flex-col items-center leading-tight">
-        <span className="text-[9px] text-ml-fg-subtle uppercase">{t(locale, "ed.lcd.bars")}</span>
-        <span className="text-[13px] tracking-wide tabular-nums">{bar}.{beat}.{tick}</span>
-      </div>
-      <div className="w-px h-5 bg-ml-raised" />
-      <div className="flex items-center gap-3">
-        <div className="flex flex-col leading-tight">
-          <span className="text-[9px] text-ml-fg-subtle uppercase">{t(locale, "ed.lcd.tempo")}</span>
-          <input
-            type="number"
-            value={bpm}
-            onChange={(e) => setBpm(Number(e.target.value))}
-            className="bg-transparent text-ml-accent-text text-[12px] w-10 focus:outline-none"
-          />
-        </div>
-        <div className="flex flex-col leading-tight">
-          <span className="text-[9px] text-ml-fg-subtle uppercase">{t(locale, "ed.lcd.sig")}</span>
-          <span className="text-[12px]">{sig[0]}/{sig[1]}</span>
-        </div>
-      </div>
+    <div className="flex items-center gap-4 font-mono text-ml-fg-strong">
+      <span className="text-[17px] tabular-nums tracking-tight" title={t(locale, "ed.lcd.time")}>
+        {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}.{String(cs).padStart(2, "0")}
+      </span>
+      <span className="text-[13px] tabular-nums text-ml-fg-muted" title={t(locale, "ed.lcd.bars")}>
+        {bar}.{beat}.{tick}
+      </span>
+      <label className="flex items-baseline gap-1" title={t(locale, "ed.lcd.tempo")}>
+        <input
+          type="number"
+          value={bpm}
+          onChange={(e) => setBpm(Number(e.target.value))}
+          className="bg-transparent text-ml-fg-strong text-[15px] w-11 text-center focus:outline-none"
+        />
+        <span className="text-[10px] text-ml-fg-subtle font-sans">BPM</span>
+      </label>
+      <span className="text-[13px] text-ml-fg-muted" title={t(locale, "ed.lcd.sig")}>{sig[0]}/{sig[1]}</span>
     </div>
   );
 }
@@ -103,10 +93,10 @@ function Playhead({ pxPerBeat }: { pxPerBeat: number }) {
   const positionBeats = useEditorStore((s) => s.positionBeats);
   return (
     <div
-      className="absolute top-0 bottom-0 w-px bg-ml-accent z-20 pointer-events-none"
+      className="absolute top-0 bottom-0 w-px bg-white/90 z-20 pointer-events-none shadow-[0_0_6px_rgba(255,255,255,0.45)]"
       style={{ left: `${positionBeats * pxPerBeat}px` }}
     >
-      <div className="absolute -top-[1px] -translate-x-1/2 w-2 h-2 bg-ml-accent" />
+      <div className="absolute top-0 -translate-x-1/2 w-3 h-3 bg-white rounded-b-full" />
     </div>
   );
 }
@@ -126,7 +116,7 @@ function Meter({ trackId, master = false, className }: { trackId?: string; maste
     return () => cancelAnimationFrame(raf);
   }, [trackId, master]);
   return (
-    <div className={`bg-ml-sunken border border-[#000] rounded-[1px] flex flex-col justify-end overflow-hidden ${className}`}>
+    <div className={`bg-ml-sunken border border-ml-line rounded-full flex flex-col justify-end overflow-hidden ${className}`}>
       <div ref={ref} className="w-full bg-gradient-to-t from-green-500 via-yellow-400 to-red-500" style={{ height: "0%" }} />
     </div>
   );
@@ -205,7 +195,7 @@ function Fader({ value, onChange, color = "var(--ml-raised-hover)" }: { value: n
     window.addEventListener("pointerup", up);
   };
   return (
-    <div ref={trackRef} onPointerDown={onPointerDown} className="flex-1 bg-ml-sunken border border-ml-sunken rounded-[1px] relative flex justify-center cursor-ns-resize">
+    <div ref={trackRef} onPointerDown={onPointerDown} className="flex-1 bg-ml-sunken rounded-full relative flex justify-center cursor-ns-resize">
       <div className="w-full h-3 border-y border-ml-fg-subtle absolute z-10 shadow-sm" style={{ bottom: `calc(${value}% - 6px)`, backgroundColor: color }} />
     </div>
   );
@@ -524,7 +514,7 @@ export function MusicEditor() {
   const filteredAssets = assets.filter((a) => a.name.toLowerCase().includes(search.toLowerCase()));
 
   const menuItem = (label: string, shortcut: string, onClick?: () => void) => (
-    <div onClick={() => { onClick?.(); setActiveMenu(null); }} className="px-4 py-1 hover:bg-ml-accent-soft hover:text-white cursor-pointer flex justify-between">
+    <div onClick={() => { onClick?.(); setActiveMenu(null); }} className="px-4 py-1.5 hover:bg-ml-accent-soft hover:text-ml-accent-text cursor-pointer flex justify-between">
       <span>{label}</span>
       {shortcut && <span className="text-ml-fg-muted">{shortcut}</span>}
     </div>
@@ -532,7 +522,7 @@ export function MusicEditor() {
 
   return (
     // The studio is always dark (long sessions, waveform contrast); the rest of the app follows the theme choice.
-    <div data-theme="dark" className="h-screen bg-ml-canvas flex flex-col text-ml-fg font-sans text-[12px] overflow-hidden select-none">
+    <div data-theme="dark" data-studio className="h-screen bg-ml-canvas flex flex-col text-ml-fg font-sans text-[12px] overflow-hidden select-none">
       {project.takedown && (
         <div className="min-h-5 py-0.5 px-2 bg-ml-danger/15 border-b border-ml-danger/40 text-ml-danger-text text-[10px] flex items-center justify-center text-center shrink-0">
           {t(locale, "editor.takedownBanner")}
@@ -545,22 +535,22 @@ export function MusicEditor() {
         </div>
       )}
       {/* TOP MENU BAR */}
-      <div ref={menuRef} className="h-6 bg-ml-sunken border-b border-ml-line flex items-center justify-between px-2 text-[11px] shrink-0 z-50">
+      <div ref={menuRef} className="h-11 bg-ml-sunken border-b border-ml-line flex items-center justify-between px-3 text-[12px] shrink-0 z-50">
         <div className="flex items-center gap-1 relative">
-          <MusicLabLogo size={18} className="ml-1" />
-          <span className="text-ml-fg-strong px-1 font-bold tracking-widest uppercase text-[11px] opacity-90">MusicLab</span>
-          <div className="w-px h-3 bg-ml-line mx-1" />
+          <MusicLabLogo size={24} className="ml-0.5" />
+          <span className="text-ml-fg-strong px-1.5 font-extrabold tracking-tight text-[14px]">MusicLab</span>
+          <div className="w-px h-4 bg-ml-line mx-2" />
           {(["File", "Edit", "View", "Track", "Help"] as const).map((item) => (
             <div key={item} className="relative">
               <button
-                className={`px-2 py-0.5 rounded-[2px] cursor-pointer transition-none ${activeMenu === item.toLowerCase() ? "bg-ml-line text-ml-fg-strong" : "hover:bg-ml-raised"} text-[11px]`}
+                className={`px-3 h-8 rounded-lg cursor-pointer transition-colors font-medium ${activeMenu === item.toLowerCase() ? "bg-ml-raised text-ml-fg-strong" : "text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover"} text-[12px]`}
                 onClick={() => setActiveMenu(activeMenu === item.toLowerCase() ? null : item.toLowerCase())}
                 onMouseEnter={() => activeMenu && setActiveMenu(item.toLowerCase())}
               >
                 {t(locale, `ed.menu.${item.toLowerCase()}` as I18nKey)}
               </button>
               {activeMenu === item.toLowerCase() && (
-                <div className="absolute top-full left-0 mt-0 w-52 bg-ml-surface border border-ml-line shadow-2xl py-1 z-50 text-[11px] text-ml-fg">
+                <div className="absolute top-full left-0 mt-1.5 w-60 bg-ml-surface border border-ml-line-strong rounded-xl shadow-ml-pop py-1.5 z-50 text-[12px] text-ml-fg overflow-hidden">
                   {item === "File" && (
                     <>
                       {menuItem(t(locale, "ed.m.newProject"), "Ctrl+N", () => navigate("/editor"))}
@@ -618,85 +608,87 @@ export function MusicEditor() {
           <CollabPanel projectId={project.id} isOwner={isOwner} />
           <button
             onClick={() => setMetronome(!metronomeOn)}
-            className={`p-0.5 rounded-[2px] transition-colors ${metronomeOn ? "text-ml-accent-text bg-ml-accent/20" : "text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-raised"}`}
+            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${metronomeOn ? "text-ml-accent-text bg-ml-accent/20" : "text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover"}`}
             title={t(locale, "ed.metronome")}
           >
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-4 h-4" />
           </button>
-          <button onClick={() => setActiveModal("settings")} className="p-0.5 rounded-[2px] transition-colors text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-raised" title={t(locale, "ed.projectSettings")}>
-            <Settings className="w-3.5 h-3.5" />
+          <button onClick={() => setActiveModal("settings")} className="w-8 h-8 flex items-center justify-center rounded-full transition-colors text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover" title={t(locale, "ed.projectSettings")}>
+            <Settings className="w-4 h-4" />
           </button>
-          <div className="w-px h-3 bg-ml-line mx-1" />
-          <button onClick={handleSave} className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] transition-none text-[11px] ${dirty ? "bg-ml-accent text-white hover:bg-ml-accent-hover" : "bg-ml-raised text-ml-fg-strong hover:bg-ml-raised-hover"}`}>
+          <div className="w-px h-4 bg-ml-line mx-1.5" />
+          <button onClick={handleSave} className={`flex items-center gap-1.5 px-3.5 h-8 rounded-full transition-colors text-[12px] font-semibold ${dirty ? "bg-ml-accent text-white hover:bg-ml-accent-hover" : "bg-ml-raised text-ml-fg hover:bg-ml-raised-hover"}`}>
             <Save className="w-3.5 h-3.5" />
             {t(locale, dirty ? "ed.saveDirty" : "ed.saved")}
           </button>
-          <button onClick={() => setActiveModal("export")} className="flex items-center gap-1 px-1.5 py-0.5 bg-ml-raised hover:bg-ml-raised-hover text-ml-fg-strong rounded-[2px] transition-none text-[11px]">
+          <button onClick={() => setActiveModal("export")} className="flex items-center gap-1.5 px-3.5 h-8 bg-ml-raised hover:bg-ml-raised-hover text-ml-fg rounded-full transition-colors text-[12px] font-semibold">
             <Download className="w-3.5 h-3.5" />
             {t(locale, "ed.export")}
           </button>
-          <button onClick={() => setActiveModal("publish")} className="flex items-center gap-1 px-1.5 py-0.5 bg-ml-ok hover:bg-ml-ok-hover text-white rounded-[2px] transition-none text-[11px] font-medium">
+          <button onClick={() => setActiveModal("publish")} className="flex items-center gap-1.5 px-4 h-8 bg-ml-fg-strong hover:opacity-90 text-ml-canvas rounded-full transition-opacity text-[12px] font-bold">
             {t(locale, "ed.publish")}
           </button>
         </div>
       </div>
 
       {/* TRANSPORT */}
-      <header className="h-11 bg-ml-surface border-b border-ml-line flex items-center justify-between px-3 shrink-0 z-10">
-        <div className="flex items-center gap-3 w-1/4">
-          <Link to="/dashboard?tab=projects" className="text-ml-fg-muted hover:text-ml-fg-strong transition-colors">
-            <ChevronLeft className="w-4 h-4" />
+      <header className="h-16 bg-ml-surface border-b border-ml-line flex items-center px-3 shrink-0 z-10 gap-3 overflow-x-auto">
+        <div className="flex items-center gap-1 shrink-0">
+          <Link to="/dashboard?tab=projects" className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover transition-colors">
+            <ChevronLeft className="w-5 h-5" />
           </Link>
           <input
             type="text"
             value={project.name}
             onChange={(e) => rename(e.target.value)}
             onBlur={save}
-            className="bg-transparent text-ml-fg-strong font-medium text-[12px] focus:outline-none w-40 truncate"
+            className="bg-transparent text-ml-fg-strong font-bold text-[15px] tracking-tight focus:outline-none focus:bg-ml-sunken rounded-md px-1.5 py-1 w-40"
           />
-          <div className="w-px h-5 bg-ml-line mx-1" />
-          <div className="flex bg-ml-canvas border border-ml-line rounded-[2px] overflow-hidden">
-            <button onClick={() => setTool("select")} className={`p-1 ${tool === "select" ? "bg-ml-raised-hover text-ml-fg-strong" : "text-ml-fg-muted hover:bg-ml-raised hover:text-ml-fg-strong"}`} title={t(locale, "ed.tool.select")}>
-              <Menu className="w-3.5 h-3.5" />
-            </button>
-            <button onClick={() => setTool("cut")} className={`p-1 ${tool === "cut" ? "bg-ml-raised-hover text-ml-fg-strong" : "text-ml-fg-muted hover:bg-ml-raised hover:text-ml-fg-strong"}`} title={t(locale, "ed.tool.cut")}>
-              <Scissors className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
 
-        <div className="flex items-center justify-center gap-4 w-2/4">
-          <div className="flex items-center gap-0.5">
-            <button onClick={() => seek(0)} className="w-8 h-7 bg-ml-raised hover:bg-ml-raised-hover rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas">
-              <SkipBack className="w-4 h-4" />
+        <div className="flex items-center justify-center gap-3 shrink-0 mx-auto">
+          <div className="flex bg-ml-sunken rounded-full p-0.5 shrink-0">
+            <button onClick={() => setTool("select")} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${tool === "select" ? "bg-ml-raised-hover text-ml-fg-strong" : "text-ml-fg-muted hover:text-ml-fg-strong"}`} title={t(locale, "ed.tool.select")}>
+              <Menu className="w-4 h-4" />
             </button>
-            <button onClick={() => (isPlaying ? pause() : play())} className={`w-10 h-7 ${isPlaying ? "bg-ml-ok text-white" : "bg-ml-raised text-ml-fg hover:bg-ml-raised-hover"} rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas`}>
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+            <button onClick={() => setTool("cut")} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${tool === "cut" ? "bg-ml-raised-hover text-ml-fg-strong" : "text-ml-fg-muted hover:text-ml-fg-strong"}`} title={t(locale, "ed.tool.cut")}>
+              <Scissors className="w-4 h-4" />
             </button>
-            <button onClick={() => stop()} className="w-8 h-7 bg-ml-raised hover:bg-ml-raised-hover rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas" title={t(locale, "ed.stop")}>
-              <Square className="w-3 h-3 fill-current" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => seek(0)} className="w-9 h-9 text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover rounded-full flex items-center justify-center transition-colors">
+              <SkipBack className="w-[18px] h-[18px]" />
+            </button>
+            <button onClick={() => stop()} className="w-9 h-9 text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover rounded-full flex items-center justify-center transition-colors" title={t(locale, "ed.stop")}>
+              <Square className="w-4 h-4 fill-current" />
+            </button>
+            <button
+              onClick={() => (isPlaying ? pause() : play())}
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${isPlaying ? "bg-ml-accent text-white hover:bg-ml-accent-hover" : "bg-ml-fg-strong text-ml-canvas hover:opacity-90"}`}
+            >
+              {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 ml-0.5 fill-current" />}
             </button>
             <button
               onClick={() => (recording ? stopRecording() : startRecording(user.id))}
               disabled={readOnly}
-              className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas disabled:opacity-40 disabled:cursor-not-allowed ${recording ? "bg-ml-danger text-white animate-pulse" : "bg-ml-raised hover:bg-ml-raised-hover text-ml-danger-text"}`}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-ml-danger text-white hover:bg-ml-danger-hover ${recording ? "animate-pulse ring-4 ring-ml-danger/30" : ""}`}
               title={t(locale, recording ? "ed.rec.stop" : "ed.rec.start")}
               aria-pressed={recording}
             >
-              <Circle className="w-3 h-3 fill-current" />
+              <Circle className="w-3.5 h-3.5 fill-current" />
             </button>
-            <button onClick={() => seek(audioEngine.lengthInBeats)} className="w-8 h-7 bg-ml-raised hover:bg-ml-raised-hover rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas">
-              <SkipForward className="w-4 h-4" />
+            <button onClick={() => seek(audioEngine.lengthInBeats)} className="w-9 h-9 text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover rounded-full flex items-center justify-center transition-colors">
+              <SkipForward className="w-[18px] h-[18px]" />
             </button>
-            <button onClick={() => setLoop(!loopOn)} className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-none border border-ml-canvas ${loopOn ? "bg-ml-accent/20 text-ml-accent-text" : "bg-ml-raised hover:bg-ml-raised-hover text-ml-fg-muted"}`} title={t(locale, "ed.loop")}>
+            <button onClick={() => setLoop(!loopOn)} className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${loopOn ? "bg-ml-accent/20 text-ml-accent-text" : "text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover"}`} title={t(locale, "ed.loop")}>
               <Repeat className="w-4 h-4" />
             </button>
           </div>
           <LcdDisplay />
         </div>
 
-        <div className="w-1/4 flex justify-end">
-          <div className="text-[10px] text-ml-fg-subtle bg-ml-canvas border border-ml-line px-2 py-0.5 rounded-[2px]">
+        <div className="shrink-0 flex justify-end">
+          <div className="text-[11px] text-ml-fg-muted bg-ml-sunken px-3 h-7 rounded-full flex items-center">
             {tf(locale, "ed.tracksCount", { n: tracks.length })}
           </div>
         </div>
@@ -725,9 +717,9 @@ export function MusicEditor() {
               <div
                 key={track.id}
                 onClick={() => selectTrack(track.id)}
-                className={`h-[64px] border-b border-ml-line flex flex-col justify-between p-1 relative transition-none cursor-pointer ${track.id === selectedTrackId ? "bg-ml-selected" : "bg-ml-surface hover:bg-ml-hover"}`}
+                className={`h-[64px] border-b border-ml-line flex flex-col justify-between p-1.5 pl-3 relative transition-colors cursor-pointer ${track.id === selectedTrackId ? "bg-ml-selected" : "bg-ml-surface hover:bg-ml-hover"}`}
               >
-                {track.id === selectedTrackId && <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-ml-accent" />}
+                <div className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full" style={{ backgroundColor: track.color }} />
                 <div className="flex items-center justify-between ml-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="text-ml-fg-muted">{trackIcon(track.type)}</div>
@@ -739,14 +731,14 @@ export function MusicEditor() {
                 </div>
                 <div className="flex items-center justify-between ml-1.5 mt-1 gap-2">
                   <div className="flex gap-[1px]">
-                    <button onClick={(e) => { e.stopPropagation(); toggleMute(track.id); }} className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none ${track.muted ? "bg-ml-warn-hover text-white" : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}>M</button>
-                    <button onClick={(e) => { e.stopPropagation(); toggleSolo(track.id); }} className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none ${track.solo ? "bg-ml-ok text-white" : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}>S</button>
+                    <button onClick={(e) => { e.stopPropagation(); toggleMute(track.id); }} className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold transition-colors ${track.muted ? "bg-ml-warn text-white" : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}>M</button>
+                    <button onClick={(e) => { e.stopPropagation(); toggleSolo(track.id); }} className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold transition-colors ${track.solo ? "bg-ml-ok text-white" : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}>S</button>
                     <button
                       onClick={(e) => { e.stopPropagation(); toggleArm(track.id); }}
                       disabled={track.type !== "audio" || recording}
                       title={t(locale, track.type !== "audio" ? "ed.arm.audioOnly" : "ed.arm")}
                       aria-pressed={track.armed}
-                      className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none disabled:cursor-not-allowed ${track.type !== "audio" ? "bg-ml-hover text-ml-fg-subtle" : track.armed ? `bg-ml-danger text-white ${recording ? "animate-pulse" : ""}` : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold transition-colors disabled:cursor-not-allowed ${track.type !== "audio" ? "bg-ml-hover text-ml-fg-subtle" : track.armed ? `bg-ml-danger text-white ${recording ? "animate-pulse" : ""}` : "bg-ml-raised text-ml-fg-muted hover:bg-ml-raised-hover"}`}
                     >R</button>
                   </div>
                   <div className="flex-1 flex items-center gap-1.5 pr-1">
@@ -782,7 +774,7 @@ export function MusicEditor() {
                 className="w-16 accent-ml-accent"
               />
               <span className="text-[10px] text-ml-fg-muted">{t(locale, "ed.grid")}</span>
-              <select value={grid} onChange={(e) => setGrid(e.target.value)} className="bg-ml-canvas border border-ml-line rounded-[2px] text-[10px] text-ml-fg outline-none px-1 py-0.5">
+              <select value={grid} onChange={(e) => setGrid(e.target.value)} className="bg-ml-sunken border border-ml-line rounded-full text-[10px] text-ml-fg outline-none px-2 h-5">
                 {Object.keys(GRID_OPTIONS).map((g) => <option key={g} value={g}>{g === "Off" ? t(locale, "ed.gridOff") : g}</option>)}
               </select>
             </div>
@@ -822,11 +814,8 @@ export function MusicEditor() {
                 );
               })}
               <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  backgroundImage: "linear-gradient(90deg, #2a2a2b 1px, transparent 1px), linear-gradient(90deg, rgba(60,60,62,0.4) 1px, transparent 1px)",
-                  backgroundSize: `${4 * pxPerBeat}px 100%, ${pxPerBeat}px 100%`,
-                }}
+                className="studio-lane-grid absolute inset-0 pointer-events-none"
+                style={{ backgroundSize: `${4 * pxPerBeat}px 100%, ${pxPerBeat}px 100%` }}
               />
               {tracks.map((track) => (
                 <div
@@ -847,19 +836,20 @@ export function MusicEditor() {
                     <div
                       key={clip.id}
                       onPointerDown={(e) => onClipPointerDown(e, track, clip, "move")}
-                      className={`absolute top-1 bottom-1 rounded-[2px] overflow-hidden border group hover:brightness-110 transition-none ${tool === "cut" ? "cursor-text" : "cursor-grab"} ${clip.id === selectedClipId ? "ring-1 ring-white" : ""}`}
+                      className={`absolute top-1.5 bottom-1.5 rounded-lg overflow-hidden group hover:brightness-110 transition-[filter] ${tool === "cut" ? "cursor-text" : "cursor-grab"} ${clip.id === selectedClipId ? "ring-2 ring-white" : ""}`}
                       style={{
                         left: `${clip.start * pxPerBeat}px`,
                         width: `${clip.duration * pxPerBeat}px`,
-                        backgroundColor: `${track.color}40`,
-                        borderColor: track.color,
+                        backgroundColor: track.color,
                       }}
                     >
-                      <div className="h-3.5 bg-black/50 flex items-center px-1.5 text-[9px] text-ml-fg-strong font-medium truncate">{clip.name}</div>
-                      <div className="absolute top-3.5 bottom-0 left-0 right-0 p-0.5">
+                      <div className="absolute inset-x-0 top-0 z-10 h-4 flex items-center px-2 text-[9px] font-semibold text-white truncate pointer-events-none">
+                        {clip.name}
+                      </div>
+                      <div className="absolute inset-0 pt-3">
                         <ClipContent
                           clip={clip}
-                          color={track.color}
+                          color="rgba(255,255,255,0.92)"
                           width={clip.duration * pxPerBeat}
                           hqPreview={hqPreview}
                         />
@@ -900,23 +890,23 @@ export function MusicEditor() {
                 <input
                   type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder={t(locale, "ed.searchSamples")}
-                  className="w-full bg-ml-canvas text-[11px] text-ml-fg rounded-[2px] pl-6 pr-2 py-1 border border-ml-line focus:outline-none focus:border-ml-accent"
+                  className="w-full bg-ml-sunken text-[11px] text-ml-fg rounded-full pl-7 pr-3 h-8 border border-ml-line focus:outline-none focus:border-ml-accent"
                 />
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-1 space-y-[1px]">
               {filteredAssets.length > 0 && (
-                <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-ml-fg-subtle">{t(locale, "ed.myUploads")}</div>
+                <div className="px-2 py-1.5 text-[11px] font-semibold text-ml-fg-muted">{t(locale, "ed.myUploads")}</div>
               )}
               {filteredAssets.map((asset) => (
                 <div
                   key={asset.id}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("application/x-musiclab", JSON.stringify({ kind: "asset", id: asset.id, name: asset.name, durationBeats: Math.max(1, Math.round(asset.duration * (project.state.bpm / 60))) }))}
-                  className="flex items-center gap-2 p-1 rounded-[2px] hover:bg-ml-raised group cursor-grab border border-transparent hover:border-ml-raised-hover"
+                  className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-ml-hover group cursor-grab"
                 >
-                  <button onClick={() => audioEngine.previewAsset(asset.id).catch(async () => audioEngine.previewAsset(asset.id, await assetService.getBlob(asset.id)))} className="w-5 h-5 rounded-[2px] bg-ml-canvas border border-ml-line flex items-center justify-center text-ml-fg-muted group-hover:text-ml-fg-strong shrink-0">
+                  <button onClick={() => audioEngine.previewAsset(asset.id).catch(async () => audioEngine.previewAsset(asset.id, await assetService.getBlob(asset.id)))} className="w-6 h-6 rounded-full bg-ml-raised flex items-center justify-center text-ml-fg-muted group-hover:text-ml-fg-strong shrink-0">
                     <Play className="w-2.5 h-2.5 ml-0.5" />
                   </button>
                   <div className="flex-1 min-w-0">
@@ -926,15 +916,15 @@ export function MusicEditor() {
                 </div>
               ))}
 
-              <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-ml-fg-subtle">{t(locale, "ed.samples")}</div>
+              <div className="px-2 py-1.5 text-[11px] font-semibold text-ml-fg-muted">{t(locale, "ed.samples")}</div>
               {filteredSamples.map((sample) => (
                 <div
                   key={sample.id}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("application/x-musiclab", JSON.stringify({ kind: "sample", id: sample.id }))}
-                  className="flex items-center gap-2 p-1 rounded-[2px] hover:bg-ml-raised group cursor-grab border border-transparent hover:border-ml-raised-hover"
+                  className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-ml-hover group cursor-grab"
                 >
-                  <button onClick={() => audioEngine.previewSample(sample.id)} className="w-5 h-5 rounded-[2px] bg-ml-canvas border border-ml-line flex items-center justify-center text-ml-fg-muted group-hover:text-ml-fg-strong hover:bg-ml-accent/20 shrink-0">
+                  <button onClick={() => audioEngine.previewSample(sample.id)} className="w-6 h-6 rounded-full bg-ml-raised flex items-center justify-center text-ml-fg-muted group-hover:text-ml-fg-strong hover:bg-ml-accent/20 shrink-0">
                     <Play className="w-2.5 h-2.5 ml-0.5" />
                   </button>
                   <div className="flex-1 min-w-0">
@@ -962,7 +952,7 @@ export function MusicEditor() {
       >
         <div className="h-7 border-b border-ml-line flex items-center px-2 bg-ml-canvas gap-1">
           {(["mixer", "effects", "midi"] as const).map((tab) => (
-            <button key={tab} onClick={() => setBottomPanelTab(tab)} className={`px-3 py-1 text-[11px] font-medium capitalize border-t-2 transition-none ${bottomPanelTab === tab ? "text-ml-fg-strong border-ml-accent bg-ml-surface" : "text-ml-fg-muted border-transparent hover:text-ml-fg-strong hover:bg-ml-surface"}`}>
+            <button key={tab} onClick={() => setBottomPanelTab(tab)} className={`px-3 h-6 rounded-full text-[11px] font-semibold transition-colors ${bottomPanelTab === tab ? "text-ml-fg-strong bg-ml-raised" : "text-ml-fg-muted hover:text-ml-fg-strong"}`}>
               {t(locale, `ed.tab.${tab}` as I18nKey)}
             </button>
           ))}
@@ -973,7 +963,7 @@ export function MusicEditor() {
                 {t(locale, "ed.browser")}
               </button>
             )}
-            <button className="p-1 text-ml-fg-muted hover:text-ml-fg-strong rounded-[2px] hover:bg-ml-raised">
+            <button className="w-6 h-6 flex items-center justify-center text-ml-fg-muted hover:text-ml-fg-strong rounded-full hover:bg-ml-raised">
               <Maximize2 className="w-3 h-3" />
             </button>
           </div>
@@ -983,11 +973,11 @@ export function MusicEditor() {
           {bottomPanelTab === "mixer" && (
             <div className="flex h-full w-full overflow-x-auto p-2 gap-1 bg-ml-canvas">
               {tracks.map((track) => (
-                <div key={track.id} className="w-[72px] bg-ml-surface border border-ml-line rounded-[2px] flex flex-col items-center py-1.5 shrink-0">
+                <div key={track.id} className="w-[76px] bg-ml-surface border border-ml-line rounded-xl flex flex-col items-center py-2 shrink-0">
                   <input type="range" min={-50} max={50} value={track.pan} onChange={(e) => updateTrack(track.id, { pan: Number(e.target.value) })} className="w-12 accent-ml-accent mb-1.5 cursor-pointer" title={t(locale, "ed.pan")} />
                   <div className="flex gap-[1px] mb-2 w-full px-2 justify-center">
-                    <button onClick={() => toggleMute(track.id)} className={`w-4 h-4 rounded-[1px] text-[8px] font-bold ${track.muted ? "bg-ml-warn-hover text-white" : "bg-ml-raised text-ml-fg-muted"}`}>M</button>
-                    <button onClick={() => toggleSolo(track.id)} className={`w-4 h-4 rounded-[1px] text-[8px] font-bold ${track.solo ? "bg-ml-ok text-white" : "bg-ml-raised text-ml-fg-muted"}`}>S</button>
+                    <button onClick={() => toggleMute(track.id)} className={`w-5 h-5 rounded-md text-[9px] font-bold ${track.muted ? "bg-ml-warn text-white" : "bg-ml-raised text-ml-fg-muted"}`}>M</button>
+                    <button onClick={() => toggleSolo(track.id)} className={`w-5 h-5 rounded-md text-[9px] font-bold ${track.solo ? "bg-ml-ok text-white" : "bg-ml-raised text-ml-fg-muted"}`}>S</button>
                   </div>
                   <div className="w-full px-1.5 space-y-[1px] mb-2">
                     <button onClick={() => updateTrack(track.id, { eq: !track.eq })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${track.eq ? "bg-ml-accent/20 border-ml-accent text-ml-accent-text" : "bg-ml-canvas border-ml-raised text-ml-fg-muted"}`}>EQ</button>
@@ -1004,7 +994,7 @@ export function MusicEditor() {
               ))}
 
               <div className="w-4 flex items-center justify-center"><div className="h-full w-px bg-ml-line" /></div>
-              <div className="w-[80px] bg-ml-hover border border-ml-line rounded-[2px] flex flex-col items-center py-1.5 shrink-0">
+              <div className="w-[84px] bg-ml-raised border border-ml-line rounded-xl flex flex-col items-center py-2 shrink-0">
                 <div className="text-[10px] text-ml-fg-strong font-medium mb-2 mt-1">{t(locale, "ed.master")}</div>
                 <div className="flex-1 flex gap-1 w-full px-4 relative">
                   <Fader value={project.state.masterVolume} onChange={setMasterVolume} color="var(--ml-accent)" />
@@ -1172,7 +1162,7 @@ export function MusicEditor() {
                     <select
                       value={exportMode}
                       onChange={(e) => setExportMode(e.target.value as "local" | "server")}
-                      className="w-full bg-ml-canvas border border-ml-line rounded-[2px] px-2 py-1.5 text-ml-fg-strong focus:outline-none focus:border-ml-accent"
+                      className="w-full bg-ml-canvas border border-ml-line rounded-lg px-3 py-2 text-ml-fg-strong focus:outline-none focus:border-ml-accent"
                     >
                       <option value="local">{t(locale, "ed.export.local")}</option>
                       {renderService.isAvailable() && (
@@ -1182,7 +1172,7 @@ export function MusicEditor() {
                   </div>
                   <div>
                     <label className="text-[11px] text-ml-fg-muted block mb-1">{t(locale, "ed.export.format")}</label>
-                    <select className="w-full bg-ml-canvas border border-ml-line rounded-[2px] px-2 py-1.5 text-ml-fg-strong focus:outline-none focus:border-ml-accent">
+                    <select className="w-full bg-ml-canvas border border-ml-line rounded-lg px-3 py-2 text-ml-fg-strong focus:outline-none focus:border-ml-accent">
                       <option>{t(locale, "ed.export.wav")}</option>
                     </select>
                   </div>
@@ -1196,7 +1186,7 @@ export function MusicEditor() {
                       <div className="h-full bg-ml-accent transition-all" style={{ width: `${renderProgress}%` }} />
                     </div>
                   )}
-                  <button onClick={handleExport} disabled={exporting} className="w-full py-1.5 bg-ml-accent hover:bg-ml-accent-hover text-white font-medium rounded-[2px] transition-none mt-2 disabled:opacity-60">
+                  <button onClick={handleExport} disabled={exporting} className="w-full py-1.5 bg-ml-accent hover:bg-ml-accent-hover text-white font-semibold rounded-full transition-colors mt-2 disabled:opacity-60">
                     {exporting ? (exportMode === "server" ? tf(locale, "ed.export.renderingPct", { pct: renderProgress }) : t(locale, "ed.export.rendering")) : t(locale, "ed.export.start")}
                   </button>
                 </div>
@@ -1205,10 +1195,10 @@ export function MusicEditor() {
                 <div className="space-y-3">
                   <div>
                     <label className="text-[11px] text-ml-fg-muted block mb-1">{t(locale, "ed.publish.title")}</label>
-                    <input type="text" value={project.name} onChange={(e) => rename(e.target.value)} className="w-full bg-ml-canvas border border-ml-line rounded-[2px] px-2 py-1.5 text-ml-fg-strong focus:outline-none focus:border-ml-accent" />
+                    <input type="text" value={project.name} onChange={(e) => rename(e.target.value)} className="w-full bg-ml-canvas border border-ml-line rounded-lg px-3 py-2 text-ml-fg-strong focus:outline-none focus:border-ml-accent" />
                   </div>
                   <p className="text-[11px] text-ml-fg-muted">{t(locale, "ed.publish.hint")}</p>
-                  <button onClick={handlePublish} className="w-full py-1.5 bg-ml-ok hover:bg-ml-ok-hover text-white font-medium rounded-[2px] transition-none mt-2">{t(locale, "ed.publish.button")}</button>
+                  <button onClick={handlePublish} className="w-full py-1.5 bg-ml-ok hover:bg-ml-ok-hover text-white font-semibold rounded-full transition-colors mt-2">{t(locale, "ed.publish.button")}</button>
                 </div>
               )}
               {activeModal === "settings" && (

@@ -320,3 +320,25 @@
   scrollbar-width: thin;
   scrollbar-color: var(--ml-line-strong) transparent;
 }
+
+/* The studio: a more neutral charcoal than the navy-tinted app dark, so waveforms and track colours carry the colour. */
+[data-theme="dark"][data-studio] {
+  --ml-canvas: #0f1013;
+  --ml-surface: #16181c;
+  --ml-raised: #202329;
+  --ml-raised-hover: #2b2f37;
+  --ml-hover: #1b1e23;
+  --ml-selected: #1c2a30;
+  --ml-sunken: #0b0c0e;
+  --ml-line: #25282f;
+  --ml-line-strong: #353a44;
+  --ml-fg-muted: #98a0ae;
+  --ml-fg-subtle: #6c7482;
+}
+
+/* Studio-only helpers */
+.studio-lane-grid {
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+}

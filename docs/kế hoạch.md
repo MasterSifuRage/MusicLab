@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-12-01 (nhánh `feature/backlog` — editor theo vibe BandLab Studio, theme mặc định tối kể cả trang chủ; trước đó 2026-11-30 làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -256,7 +256,8 @@
 | 3 | Favicon tab trình duyệt | ✅ | Tự động khi mở site | `index.html` → `/logo-musiclab.png` |
 | 4 | Thay chữ A/M cũ | ✅ | Không còn ô vuông chữ A (admin) / M (creator) | Dùng ảnh logo thống nhất |
 | 5 | **Hệ thống thiết kế mới (lấy cảm hứng BandLab)** | ✅ | Toàn bộ app | Token màu ngữ nghĩa `--ml-*` trong `styles/theme.css` (suy ra từ logo: navy + cyan→mint); font Plus Jakarta Sans + JetBrains Mono cho số; nút pill, thẻ bo 16px, viền hairline + bóng mềm; sidebar tinted pill. Không còn mã hex cứng trong trang (trừ lưới timeline editor) |
-| 6 | **Giao diện sáng / tối** | ✅ | Nút mặt trăng/mặt trời trên header hoặc menu avatar | `store/themeStore.ts`, `lib/theme.ts`, lưu `localStorage` (`musiclab.theme`), mặc định sáng; script đầu `index.html` tránh nháy khi tải; toast theo theme. **Editor luôn tối** (`data-theme="dark"` ở gốc editor) |
+| 6 | **Giao diện sáng / tối** | ✅ | Nút mặt trăng/mặt trời trên header, menu avatar và trang chủ | `store/themeStore.ts`, `lib/theme.ts`, lưu `localStorage` (`musiclab.theme`), **mặc định tối**; script đầu `index.html` tránh nháy khi tải; toast theo theme. Editor dùng bảng màu charcoal riêng (`data-studio`) nhưng vẫn tối |
+| 6b | **Editor theo vibe BandLab Studio** | ✅ | Mở một dự án | Transport tròn, nút Record đỏ, thời gian mono không khung LCD, clip bo tròn đúng màu track + waveform trắng, lưới lane mờ, mixer bo tròn. `MusicEditor.tsx`, `.studio-lane-grid` trong `theme.css` |
 | 7 | Home: thẻ “Tiếp tục từ chỗ bạn dừng” | ✅ | Trang chủ Creator | Mở dự án sửa gần nhất |
 | 8 | My Projects: tìm kiếm + sắp xếp | ✅ | Ô tìm và nút “Sửa gần nhất / Tên” | Lọc/sắp xếp phía client |
 

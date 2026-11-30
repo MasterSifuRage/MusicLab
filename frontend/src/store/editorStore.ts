@@ -293,7 +293,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       audio: "Audio Track",
       bus: "Bus",
     };
-    const colors = ["#ef4444", "#3b82f6", "#fbbf24", "#10b981", "#8b5cf6", "#0ea5e9"];
+    // Vivid, evenly spaced hues so neighbouring tracks are easy to tell apart on the timeline.
+    const colors = ["#ff4d6a", "#3d8bff", "#ffc53d", "#2fd890", "#a06bff", "#27c8e8", "#ff8a3d", "#ff5fb0"];
     mutate(
       set,
       get,
