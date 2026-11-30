@@ -3,7 +3,7 @@ import { Resizable } from "re-resizable";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import {
-  Play, Pause, SkipBack, SkipForward, Circle, Save, ChevronLeft, Settings,
+  Play, Pause, SkipBack, SkipForward, Circle, Square, Save, ChevronLeft, Settings,
   Mic, Music, MonitorSpeaker, Drum, Search, Plus, Repeat, Download,
   ChevronRight, Maximize2, ListMusic, Scissors, Clock, X, Menu, Trash2, Upload, Grid3x3,
 } from "lucide-react";
@@ -227,6 +227,8 @@ export function MusicEditor() {
   const tool = useEditorStore((s) => s.tool);
   const metronomeOn = useEditorStore((s) => s.metronomeOn);
   const loopOn = useEditorStore((s) => s.loopOn);
+  const recording = useEditorStore((s) => s.recording);
+  const recordEvent = useEditorStore((s) => s.recordEvent);
   const selectedTrackId = useEditorStore((s) => s.selectedTrackId);
   const selectedClipId = useEditorStore((s) => s.selectedClipId);
   const pxPerBeat = useEditorStore((s) => s.pxPerBeat);
@@ -238,7 +240,7 @@ export function MusicEditor() {
     addTrack, removeTrack, updateTrack, toggleMute, toggleSolo, toggleArm, selectTrack,
     setMasterVolume, addClipFromSample, addClipFromAsset, addMidiClip, updateClip, removeClip,
     splitClip, joinClip, selectClip, setClipNotes, setPxPerBeat, undo, redo, applyRemoteState,
-    importMidiToClip, quantizeMidiClip,
+    importMidiToClip, quantizeMidiClip, startRecording, stopRecording, cancelRecording, clearRecordEvent,
   } = useEditorStore.getState();
 
   const [showRightPanel, setShowRightPanel] = useState(true);
@@ -269,12 +271,29 @@ export function MusicEditor() {
     loadProject(projectId, user.id);
     assetService.list(user.id).then(setAssets);
     return () => {
+      cancelRecording();
       stop();
       collabClient.disconnect();
       useCollabStore.getState().reset();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, user.id]);
+
+  // Recording outcomes (saved / errors) come from the store as events; show them as toasts.
+  useEffect(() => {
+    if (!recordEvent) return;
+    const loc = useLocaleStore.getState().locale;
+    if (recordEvent.kind === "saved") {
+      toast.success(tf(loc, "ed.rec.saved", { name: recordEvent.name }));
+      assetService.list(user.id).then(setAssets).catch(() => undefined);
+    } else if (recordEvent.code === "save-failed" && recordEvent.message) {
+      toast.error(`${t(loc, "ed.rec.err.save-failed")} ${recordEvent.message}`);
+    } else {
+      toast.error(t(loc, `ed.rec.err.${recordEvent.code}` as I18nKey));
+    }
+    clearRecordEvent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordEvent]);
 
   // Real-time collaboration (API mode)
   useEffect(() => {
@@ -353,6 +372,10 @@ export function MusicEditor() {
           e.preventDefault();
           removeClip(selectedTrackId, selectedClipId);
         }
+      } else if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (useEditorStore.getState().recording) stopRecording();
+        else startRecording(user.id);
       } else if (e.key.toLowerCase() === "v") setTool("select");
       else if (e.key.toLowerCase() === "c") setTool("cut");
       else if (e.key.toLowerCase() === "j" && selectedClipId && selectedTrackId) {
@@ -650,7 +673,16 @@ export function MusicEditor() {
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
             <button onClick={() => stop()} className="w-8 h-7 bg-[#333333] hover:bg-[#444444] rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]" title={t(locale, "ed.stop")}>
-              <Circle className="w-3 h-3 text-[#e11d48] fill-current" />
+              <Square className="w-3 h-3 fill-current" />
+            </button>
+            <button
+              onClick={() => (recording ? stopRecording() : startRecording(user.id))}
+              disabled={readOnly}
+              className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e] disabled:opacity-40 disabled:cursor-not-allowed ${recording ? "bg-[#e11d48] text-white animate-pulse" : "bg-[#333333] hover:bg-[#444444] text-[#e11d48]"}`}
+              title={t(locale, recording ? "ed.rec.stop" : "ed.rec.start")}
+              aria-pressed={recording}
+            >
+              <Circle className="w-3 h-3 fill-current" />
             </button>
             <button onClick={() => seek(audioEngine.lengthInBeats)} className="w-8 h-7 bg-[#333333] hover:bg-[#444444] rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]">
               <SkipForward className="w-4 h-4" />
@@ -708,7 +740,13 @@ export function MusicEditor() {
                   <div className="flex gap-[1px]">
                     <button onClick={(e) => { e.stopPropagation(); toggleMute(track.id); }} className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none ${track.muted ? "bg-[#d97706] text-white" : "bg-[#333333] text-[#888888] hover:bg-[#444444]"}`}>M</button>
                     <button onClick={(e) => { e.stopPropagation(); toggleSolo(track.id); }} className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none ${track.solo ? "bg-[#059669] text-white" : "bg-[#333333] text-[#888888] hover:bg-[#444444]"}`}>S</button>
-                    <button onClick={(e) => { e.stopPropagation(); toggleArm(track.id); }} className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none ${track.armed ? "bg-[#e11d48] text-white" : "bg-[#333333] text-[#888888] hover:bg-[#444444]"}`}>R</button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleArm(track.id); }}
+                      disabled={track.type !== "audio" || recording}
+                      title={t(locale, track.type !== "audio" ? "ed.arm.audioOnly" : "ed.arm")}
+                      aria-pressed={track.armed}
+                      className={`w-4 h-4 rounded-[1px] flex items-center justify-center text-[9px] font-bold transition-none disabled:cursor-not-allowed ${track.type !== "audio" ? "bg-[#2a2a2a] text-[#555555]" : track.armed ? `bg-[#e11d48] text-white ${recording ? "animate-pulse" : ""}` : "bg-[#333333] text-[#888888] hover:bg-[#444444]"}`}
+                    >R</button>
                   </div>
                   <div className="flex-1 flex items-center gap-1.5 pr-1">
                     <input

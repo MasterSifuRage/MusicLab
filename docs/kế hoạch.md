@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -128,6 +128,7 @@
 | 16 | Lưu dự án | ✅ | **Ctrl+S** hoặc File → Save | JSONB + version (API) |
 | 17 | Đổi tên dự án | ✅ | Click tên trên header editor | |
 | 18 | i18n giao diện Editor | ✅ | Menu, transport, LCD, Browser, Mixer/Effects/MIDI, modal Export/Publish/Settings, toast, panel Collab | Key `ed.*` và `collab.*` trong `lib/i18n.ts`; tên track/sample/clip do người dùng đặt nên giữ nguyên |
+| 19 | **Ghi âm từ micro (Arm R + Record)** | ✅ | Bấm **R** trên track audio → nút tròn đỏ trên transport hoặc phím **R** → thu → bấm Record/Stop/Space để dừng | Vừa phát nhạc nền vừa thu, clip đặt đúng vị trí playhead; lưu thành WAV trong Library (offline + API). Chỉ track audio, một track Arm tại một thời điểm. Cần https/localhost + quyền micro; dùng tai nghe để tránh vọng tiếng. Chưa bù trễ (latency) micro. `audio/recorder.ts`, `editorStore.startRecording()` |
 
 ---
 

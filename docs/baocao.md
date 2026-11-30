@@ -135,9 +135,11 @@ Giao diện kiểu DAW, toàn màn hình, đã i18n EN/VI (menu, transport, LCD,
 
 **Thanh trên cùng:** panel cộng tác (chỉ API), metronome, settings dự án, nút Save (đổi “Save*” khi chưa lưu), Export, Publish.
 
-**Transport:** về đầu, Play/Pause (Space), Stop, nhảy cuối, Loop. LCD hiện vị trí / BPM. Đổi tên dự án ngay trên header, blur thì lưu.
+**Transport:** về đầu, Play/Pause (Space), Stop, **Record** (nút tròn đỏ hoặc phím R), nhảy cuối, Loop. LCD hiện vị trí / BPM. Đổi tên dự án ngay trên header, blur thì lưu.
 
-**Cột track (trái):** Add Track, tên, icon theo loại, Mute (M), Solo (S), Arm (R — chỉ bật trạng thái, chưa thu âm từ micro), slider volume, chữ pan L/C/R, xóa track.
+**Cột track (trái):** Add Track, tên, icon theo loại, Mute (M), Solo (S), Arm (R — chỉ track audio, một track tại một thời điểm; dùng để ghi âm, xem bên dưới), slider volume, chữ pan L/C/R, xóa track.
+
+**Ghi âm từ micro:** bấm **R** trên một track audio (sáng đỏ), đặt playhead, rồi bấm nút Record (hoặc phím R). Trình duyệt hỏi quyền micro; nhạc nền phát cùng lúc, playhead chạy, nút R bị khóa và Seek bị bỏ qua cho đến khi dừng. Bấm Record/Stop/Space để dừng: bản thu được mã hóa WAV, lưu vào Library (hiện ở “My Uploads”, tính vào quota 500 MB) và đặt thành clip đúng vị trí bắt đầu thu. Undo xóa clip được. Rời editor giữa chừng thì bản thu bị hủy và micro được tắt. Lỗi (chưa Arm, chặn micro, không có micro, hết quota, chỉ có quyền xem) báo bằng toast EN/VI. Lưu ý: dùng tai nghe để micro không thu lại tiếng nhạc nền, và chưa bù độ trễ của micro.
 
 **Timeline:** thước 32 bar, lưới 1/4, 1/8, 1/16 hoặc Off, zoom `pxPerBeat` 16–64. Kéo sample hoặc asset từ Browser vào lane. Kéo clip để dời, kéo mép để trim. Cut tool: click lên clip để cắt. Waveform SVG từ peak buffer; clip MIDI vẽ thanh trang trí. Playhead chạy theo AudioContext. Double-click lane drum/synth để thêm MIDI clip 4 nhịp và mở tab MIDI.
 
@@ -240,7 +242,6 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 | Quên mật khẩu | Link chết (`#`) |
 | Thông báo chuông (offline) | Danh sách mẫu (có nhãn Dữ liệu mẫu); chế độ API đã dùng thông báo thật |
 | Trending tracks trên Home | Danh sách giả (có nhãn Dữ liệu mẫu), nút play không phát |
-| Arm (R) trên track | Chỉ đổi trạng thái, chưa ghi âm |
 | Mời cộng tác bằng username | API chỉ nhận email |
 | Humanize MIDI, export SMF nhiều track | Chưa có |
 | Compressor / limiter từng track | Chỉ có limiter nhẹ trên master khi render server |
