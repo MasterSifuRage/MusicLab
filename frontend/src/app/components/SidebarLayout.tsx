@@ -53,7 +53,7 @@ export function SidebarLayout({
 
   const handleLogout = () => {
     logout();
-    toast.success("Signed out.");
+    toast.success(t(locale, "auth.signedOut"));
     navigate("/login");
   };
 

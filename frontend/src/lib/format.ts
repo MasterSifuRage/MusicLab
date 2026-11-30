@@ -12,18 +12,30 @@ export function formatDuration(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function timeAgo(iso: string): string {
-  const then = new Date(iso).getTime();
-  const diff = Date.now() - then;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks} week${weeks === 1 ? "" : "s"} ago`;
-  const months = Math.floor(days / 30);
-  return `${months} month${months === 1 ? "" : "s"} ago`;
+type TimeUnit = "minute" | "hour" | "day" | "week" | "month";
+
+const VI_UNIT: Record<TimeUnit, string> = {
+  minute: "phút",
+  hour: "giờ",
+  day: "ngày",
+  week: "tuần",
+  month: "tháng",
+};
+
+/** Relative time ("5 minutes ago" / "5 phút trước"). Pure: `now` is injectable for tests. */
+export function timeAgo(iso: string, locale: "en" | "vi" = "en", now: number = Date.now()): string {
+  const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
+  let unit: TimeUnit;
+  let n: number;
+  if (mins < 1) return locale === "vi" ? "vừa xong" : "just now";
+  if (mins < 60) [unit, n] = ["minute", mins];
+  else if (mins < 60 * 24) [unit, n] = ["hour", Math.floor(mins / 60)];
+  else {
+    const days = Math.floor(mins / (60 * 24));
+    if (days < 7) [unit, n] = ["day", days];
+    else if (days < 35) [unit, n] = ["week", Math.floor(days / 7)];
+    else [unit, n] = ["month", Math.floor(days / 30)];
+  }
+  if (locale === "vi") return `${n} ${VI_UNIT[unit]} trước`;
+  return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
 }

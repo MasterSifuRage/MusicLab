@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { useLocaleStore } from "../../store/localeStore";
-import { t, tf } from "../../lib/i18n";
+import { t, tf, type I18nKey } from "../../lib/i18n";
+import { reportTypeLabel } from "../../services/reports";
 import { isApiMode } from "../../lib/api";
 import { adminSidebarLinks } from "../../lib/dashboardNav";
 import { csvFilename, downloadCsv, toCsv } from "../../lib/csv";
@@ -26,6 +27,7 @@ function isSuspended(user: User): boolean {
 }
 
 function OverviewView() {
+  const locale = useLocaleStore((s) => s.locale);
   const settings = useAppSettings();
   const [stats, setStats] = useState({ totalUsers: 0, activeProjects: 0, bannedAccounts: 0 });
   const [logs, setLogs] = useState<AdminLog[]>([]);
@@ -42,9 +44,9 @@ function OverviewView() {
   }, [settings.autoRefreshDashboard]);
 
   const cards = [
-    { label: "Total Users", value: stats.totalUsers.toLocaleString(), color: "#3b82f6" },
-    { label: "Active Projects", value: stats.activeProjects.toLocaleString(), color: "#10b981" },
-    { label: "Banned Accounts", value: stats.bannedAccounts.toLocaleString(), color: "#ef4444" },
+    { label: t(locale, "admin.overview.totalUsers"), value: stats.totalUsers.toLocaleString(), color: "#3b82f6" },
+    { label: t(locale, "admin.overview.activeProjects"), value: stats.activeProjects.toLocaleString(), color: "#10b981" },
+    { label: t(locale, "admin.overview.bannedAccounts"), value: stats.bannedAccounts.toLocaleString(), color: "#ef4444" },
   ];
 
   return (
@@ -64,10 +66,10 @@ function OverviewView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#252526] rounded-xl border border-[#3e3e42] overflow-hidden shadow-sm">
           <div className="px-5 py-3 border-b border-[#3e3e42] bg-[#1e1e1e]">
-            <h2 className="text-[12px] text-[#eeeeee] uppercase tracking-wide">Recent System Activity</h2>
+            <h2 className="text-[12px] text-[#eeeeee] uppercase tracking-wide">{t(locale, "admin.overview.recent")}</h2>
           </div>
           <div className="p-5 space-y-3">
-            {logs.length === 0 && <p className="text-[#666666] text-[12px]">No recent activity.</p>}
+            {logs.length === 0 && <p className="text-[#666666] text-[12px]">{t(locale, "admin.overview.noActivity")}</p>}
             {logs.slice(0, 4).map((log) => (
               <div key={log.id} className="flex justify-between items-center pb-3 border-b border-[#3e3e42] last:border-0 last:pb-0">
                 <div>
@@ -84,8 +86,8 @@ function OverviewView() {
           <div className="w-12 h-12 bg-[#059669]/10 rounded-full flex items-center justify-center mb-4 border border-[#059669]/20 shadow-inner">
             <CheckCircle className="w-6 h-6 text-[#059669]" />
           </div>
-          <h3 className="text-[15px] text-[#eeeeee] mb-2 font-medium">System Status: Optimal</h3>
-          <p className="text-[#888888] text-[12px] max-w-xs">All services are running normally with no reported downtime in the last 30 days.</p>
+          <h3 className="text-[15px] text-[#eeeeee] mb-2 font-medium">{t(locale, "admin.overview.statusTitle")}</h3>
+          <p className="text-[#888888] text-[12px] max-w-xs">{t(locale, "admin.overview.statusDesc")}</p>
         </div>
       </div>
     </div>
@@ -110,7 +112,7 @@ function UserManagementView({ query }: { query: string }) {
   const toggleUserStatus = async (user: User) => {
     const next = user.status === "Active" ? "Banned" : "Active";
     await adminService.setUserStatus(user.id, next);
-    toast.success(`${user.username} ${next === "Banned" ? "disabled" : "enabled"}.`);
+    toast.success(tf(locale, next === "Banned" ? "admin.users.disabledMsg" : "admin.users.enabledMsg", { user: user.username }));
     refresh();
   };
 
@@ -120,7 +122,7 @@ function UserManagementView({ query }: { query: string }) {
       toast.success(t(locale, "admin.users.lifted"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not lift the suspension.");
+      toast.error(err instanceof Error ? err.message : t(locale, "admin.users.liftFailed"));
     }
   };
 
@@ -141,7 +143,7 @@ function UserManagementView({ query }: { query: string }) {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">User Management</h2>
+        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">{t(locale, "admin.users.title")}</h2>
         <button
           onClick={exportUsers}
           disabled={loading || filtered.length === 0}
@@ -156,11 +158,11 @@ function UserManagementView({ query }: { query: string }) {
           <table className={`w-full text-[13px] ${settings.compactTables ? "[&_td]:py-1.5" : ""}`}>
             <thead>
               <tr className="border-b border-[#3e3e42] bg-[#1e1e1e]">
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Username</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Email</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Role</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Status</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-44">Actions</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "admin.users.col.username")}</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "admin.users.col.email")}</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "admin.users.col.role")}</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "admin.users.col.status")}</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-44">{t(locale, "admin.users.col.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -172,7 +174,7 @@ function UserManagementView({ query }: { query: string }) {
                     <span className={`inline-block px-2 py-1 text-[10px] rounded-full font-medium border uppercase tracking-wider ${
                       user.role === "admin" ? "bg-[#e11d48]/10 text-[#e11d48] border-[#e11d48]/30" : "bg-[#0ea5e9]/10 text-[#0ea5e9] border-[#0ea5e9]/30"
                     }`}>
-                      {user.role}
+                      {t(locale, `admin.users.role.${user.role}` as I18nKey)}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -184,7 +186,7 @@ function UserManagementView({ query }: { query: string }) {
                       <span className={`inline-block px-2 py-1 text-[10px] rounded-full font-medium border uppercase tracking-wider ${
                         user.status === "Active" ? "bg-[#059669]/10 text-[#059669] border-[#059669]/30" : "bg-[#e11d48]/10 text-[#e11d48] border-[#e11d48]/30"
                       }`}>
-                        {user.status}
+                        {t(locale, `admin.users.status.${user.status}` as I18nKey)}
                       </span>
                     )}
                   </td>
@@ -200,13 +202,13 @@ function UserManagementView({ query }: { query: string }) {
                         )}
                         <button onClick={() => toggleUserStatus(user)} className="flex items-center gap-1.5 text-[#e11d48] hover:text-[#be123c] transition-colors text-[11px] font-medium p-1.5 rounded-md hover:bg-[#e11d48]/10">
                           <Ban className="w-4 h-4" />
-                          Disable
+                          {t(locale, "admin.users.disable")}
                         </button>
                       </div>
                     ) : (
                       <button onClick={() => toggleUserStatus(user)} className="text-[#059669] hover:text-[#047857] transition-colors text-[11px] font-medium flex items-center gap-1.5 p-1.5 rounded-md hover:bg-[#059669]/10">
                         <CheckCircle className="w-4 h-4" />
-                        Enable
+                        {t(locale, "admin.users.enable")}
                       </button>
                     )}
                   </td>
@@ -216,7 +218,7 @@ function UserManagementView({ query }: { query: string }) {
                 <tr><td colSpan={5} className="px-6 py-8 text-center text-[#888888]"><Loader2 className="w-5 h-5 animate-spin inline" /></td></tr>
               )}
               {!loading && filtered.length === 0 && (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-[#888888]">No users found.</td></tr>
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-[#888888]">{t(locale, "admin.users.none")}</td></tr>
               )}
             </tbody>
           </table>
@@ -233,10 +235,12 @@ function ReportedContentView() {
   const [takedowns, setTakedowns] = useState<Takedown[]>([]);
   const [selectedReport, setSelectedReport] = useState<AdminReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = async () => {
     setReports(await adminService.listReports());
     setTakedowns(await adminService.listTakedowns());
+    setLoaded(true);
   };
   useEffect(() => {
     refresh();
@@ -256,7 +260,7 @@ function ReportedContentView() {
       setSelectedReport(null);
       await refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action failed.");
+      toast.error(err instanceof Error ? err.message : t(locale, "admin.reports.actionFailed"));
     } finally {
       setBusy(false);
     }
@@ -268,7 +272,7 @@ function ReportedContentView() {
       toast.success(t(locale, "admin.reports.dismissed"));
       await refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not dismiss the report.");
+      toast.error(err instanceof Error ? err.message : t(locale, "admin.reports.dismissFailed"));
     }
   };
 
@@ -278,7 +282,7 @@ function ReportedContentView() {
       toast.success(t(locale, "admin.takedowns.restored"));
       await refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not restore the project.");
+      toast.error(err instanceof Error ? err.message : t(locale, "admin.reports.restoreFailed"));
     }
   };
 
@@ -298,10 +302,10 @@ function ReportedContentView() {
   return (
     <div className="p-6 relative">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">Reported Content & Accounts</h2>
+        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">{t(locale, "admin.reports.title")}</h2>
         <div className="flex bg-[#1e1e1e] rounded-lg p-1 border border-[#3e3e42] shadow-sm">
-          {tabBtn("content", "Content Reports")}
-          {tabBtn("account", "Account Reports")}
+          {tabBtn("content", t(locale, "admin.reports.tab.content"))}
+          {tabBtn("account", t(locale, "admin.reports.tab.account"))}
           {apiMode && tabBtn("takedowns", `${t(locale, "admin.reports.tab.takedowns")}${takedowns.length ? ` (${takedowns.length})` : ""}`)}
         </div>
       </div>
@@ -314,15 +318,15 @@ function ReportedContentView() {
                 <AlertTriangle className="w-5 h-5 text-[#e11d48]" />
               </div>
               <div>
-                <h3 className="text-[14px] text-[#eeeeee] font-medium mb-1">{report.type}</h3>
+                <h3 className="text-[14px] text-[#eeeeee] font-medium mb-1">{reportTypeLabel(locale, report.type)}</h3>
                 {report.track && (
-                  <p className="text-[#888888] text-[12px] mb-1">Track: <span className="text-[#cccccc]">{report.track}</span></p>
+                  <p className="text-[#888888] text-[12px] mb-1">{t(locale, "admin.reports.track")}: <span className="text-[#cccccc]">{report.track}</span></p>
                 )}
                 {report.reason && (
-                  <p className="text-[#888888] text-[12px] mb-1">Reason: <span className="text-[#cccccc]">{report.reason}</span></p>
+                  <p className="text-[#888888] text-[12px] mb-1">{t(locale, "admin.reports.reason")}: <span className="text-[#cccccc]">{report.reason}</span></p>
                 )}
                 <p className="text-[#666666] text-[11px]">
-                  Reported against: <span className="text-[#0ea5e9]">@{report.user}</span>
+                  {t(locale, "admin.reports.against")}: <span className="text-[#0ea5e9]">@{report.user}</span>
                   {report.reporter && (
                     <> · {t(locale, "admin.reports.reportedBy")}: <span className="text-[#cccccc]">@{report.reporter}</span></>
                   )}
@@ -333,10 +337,10 @@ function ReportedContentView() {
               <span className="text-[#888888] text-[11px]">{report.date}</span>
               <div className="flex gap-2">
                 <button onClick={() => setSelectedReport(report)} className="px-3 py-1.5 bg-[#e11d48]/10 text-[#e11d48] rounded-md hover:bg-[#e11d48]/20 border border-[#e11d48]/30 transition-colors text-[11px] font-medium">
-                  Take Action
+                  {t(locale, "admin.reports.takeAction")}
                 </button>
                 <button onClick={() => dismissReport(report.id)} className="px-3 py-1.5 bg-[#1e1e1e] text-[#888888] border border-[#3e3e42] rounded-md hover:bg-[#333333] transition-colors text-[11px] font-medium">
-                  Dismiss
+                  {t(locale, "admin.reports.dismiss")}
                 </button>
               </div>
             </div>
@@ -359,13 +363,18 @@ function ReportedContentView() {
             </div>
           ))}
 
-        {tab !== "takedowns" && visible.length === 0 && (
+        {tab !== "takedowns" && loaded && visible.length === 0 && (
           <div className="text-center py-12 text-[#666666] bg-[#252526] rounded-xl border border-[#3e3e42] border-dashed">
             <CheckCircle className="w-10 h-10 mx-auto mb-3 text-[#059669]/50" />
-            <p className="text-[13px]">No pending reports in this category.</p>
+            <p className="text-[13px]">{t(locale, "admin.reports.empty")}</p>
           </div>
         )}
-        {tab === "takedowns" && takedowns.length === 0 && (
+        {!loaded && (
+          <div className="text-center py-12 text-[#888888]">
+            <Loader2 className="w-5 h-5 animate-spin inline" />
+          </div>
+        )}
+        {tab === "takedowns" && loaded && takedowns.length === 0 && (
           <div className="text-center py-12 text-[#666666] bg-[#252526] rounded-xl border border-[#3e3e42] border-dashed">
             <CheckCircle className="w-10 h-10 mx-auto mb-3 text-[#059669]/50" />
             <p className="text-[13px]">{t(locale, "admin.takedowns.empty")}</p>
@@ -377,12 +386,12 @@ function ReportedContentView() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-[#252526] border border-[#3e3e42] rounded-xl p-6 w-full max-w-sm shadow-2xl text-[12px]">
             <h3 className="text-[15px] text-[#eeeeee] mb-4 border-b border-[#3e3e42] pb-3 font-medium">
-              Take Action on {selectedReport.category === "content" ? "Content" : "Account"}
+              {t(locale, selectedReport.category === "content" ? "admin.reports.dialog.content" : "admin.reports.dialog.account")}
             </h3>
             <div className="mb-5 space-y-1.5 bg-[#1e1e1e] border border-[#3e3e42] p-4 rounded-lg">
-              <p className="text-[#888888] text-[11px]">Target User: <span className="text-[#eeeeee]">@{selectedReport.user}</span></p>
-              <p className="text-[#888888] text-[11px]">Report Type: <span className="text-[#e11d48]">{selectedReport.type}</span></p>
-              {selectedReport.track && <p className="text-[#888888] text-[11px]">Track: <span className="text-[#eeeeee]">{selectedReport.track}</span></p>}
+              <p className="text-[#888888] text-[11px]">{t(locale, "admin.reports.targetUser")}: <span className="text-[#eeeeee]">@{selectedReport.user}</span></p>
+              <p className="text-[#888888] text-[11px]">{t(locale, "admin.reports.reportType")}: <span className="text-[#e11d48]">{reportTypeLabel(locale, selectedReport.type)}</span></p>
+              {selectedReport.track && <p className="text-[#888888] text-[11px]">{t(locale, "admin.reports.track")}: <span className="text-[#eeeeee]">{selectedReport.track}</span></p>}
             </div>
 
             {!actionable && (
@@ -397,14 +406,14 @@ function ReportedContentView() {
                     onClick={() => applyAction("remove_content", "Removed reported track")}
                     className={danger}
                   >
-                    {apiMode ? t(locale, "admin.reports.action.remove") : "Remove Reported Track"}
+                    {t(locale, apiMode ? "admin.reports.action.remove" : "admin.reports.offline.remove")}
                   </button>
                   <button
                     disabled={busy || !actionable}
                     onClick={() => applyAction("warn", "Issued warning")}
                     className={neutral}
                   >
-                    {apiMode ? tf(locale, "admin.reports.action.warn", { user: selectedReport.user }) : `Issue Warning to @${selectedReport.user}`}
+                    {tf(locale, apiMode ? "admin.reports.action.warn" : "admin.reports.offline.warn", { user: selectedReport.user })}
                   </button>
                 </>
               ) : (
@@ -421,7 +430,7 @@ function ReportedContentView() {
                     onClick={() => applyAction("suspend", "Suspended account 7 days")}
                     className={neutral}
                   >
-                    {apiMode ? t(locale, "admin.reports.action.suspend") : "Suspend Account for 7 Days"}
+                    {t(locale, apiMode ? "admin.reports.action.suspend" : "admin.reports.offline.suspend")}
                   </button>
                 </>
               )}
@@ -434,7 +443,7 @@ function ReportedContentView() {
 
             <div className="flex justify-end">
               <button onClick={() => setSelectedReport(null)} className="px-4 py-2 text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333] rounded-lg transition-colors">
-                Cancel
+                {t(locale, "common.cancel")}
               </button>
             </div>
           </div>
@@ -488,7 +497,7 @@ function SystemLogsView() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">System Logs</h2>
+        <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">{t(locale, "admin.logs.title")}</h2>
         <div className="flex gap-2">
           <button
             onClick={() => setFilterOpen((o) => !o)}
@@ -550,7 +559,7 @@ function SystemLogsView() {
       )}
 
       <div className="bg-[#252526] rounded-xl border border-[#3e3e42] p-2 shadow-sm">
-        {logs.length === 0 && <p className="text-center text-[#666666] py-8 text-[13px]">No logs recorded yet.</p>}
+        {logs.length === 0 && <p className="text-center text-[#666666] py-8 text-[13px]">{t(locale, "admin.logs.empty")}</p>}
         {logs.length > 0 && filtered.length === 0 && (
           <p className="text-center text-[#666666] py-8 text-[13px]">{t(locale, "admin.logs.noMatch")}</p>
         )}
@@ -620,7 +629,7 @@ export function AdminDashboard() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search users..."
+            placeholder={t(locale, "admin.search")}
             className="w-56 bg-[#1e1e1e] text-[#cccccc] pl-8 pr-3 py-1 rounded-[2px] border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none transition-none text-[11px]"
           />
         </div>

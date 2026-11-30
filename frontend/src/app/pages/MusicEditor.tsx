@@ -25,7 +25,7 @@ import { CollabPanel } from "../components/CollabPanel";
 import { ReportDialog } from "../components/ReportDialog";
 import { MusicLabLogo } from "../components/MusicLabLogo";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf, type I18nKey } from "../../lib/i18n";
 import { reportService } from "../../services/reports";
 import type { Asset, Clip, Track, TrackType } from "../../types";
 
@@ -54,6 +54,7 @@ function LcdDisplay() {
   const bpm = useEditorStore((s) => s.project?.state.bpm ?? 120);
   const sig = useEditorStore((s) => s.project?.state.timeSig ?? [4, 4]);
   const setBpm = useEditorStore((s) => s.setBpm);
+  const locale = useLocaleStore((s) => s.locale);
 
   const spb = 60 / bpm;
   const seconds = positionBeats * spb;
@@ -68,20 +69,20 @@ function LcdDisplay() {
   return (
     <div className="bg-[#111111] border border-[#3e3e42] rounded-[2px] px-3 py-1 flex items-center gap-5 font-mono text-[11px] shadow-inner text-[#0ea5e9]">
       <div className="flex flex-col items-center leading-tight">
-        <span className="text-[9px] text-[#666666] uppercase">Time</span>
+        <span className="text-[9px] text-[#666666] uppercase">{t(locale, "ed.lcd.time")}</span>
         <span className="text-[13px] tracking-wide tabular-nums">
           {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}.{String(cs).padStart(2, "0")}
         </span>
       </div>
       <div className="w-px h-5 bg-[#333333]" />
       <div className="flex flex-col items-center leading-tight">
-        <span className="text-[9px] text-[#666666] uppercase">Bars</span>
+        <span className="text-[9px] text-[#666666] uppercase">{t(locale, "ed.lcd.bars")}</span>
         <span className="text-[13px] tracking-wide tabular-nums">{bar}.{beat}.{tick}</span>
       </div>
       <div className="w-px h-5 bg-[#333333]" />
       <div className="flex items-center gap-3">
         <div className="flex flex-col leading-tight">
-          <span className="text-[9px] text-[#666666] uppercase">Tempo</span>
+          <span className="text-[9px] text-[#666666] uppercase">{t(locale, "ed.lcd.tempo")}</span>
           <input
             type="number"
             value={bpm}
@@ -90,7 +91,7 @@ function LcdDisplay() {
           />
         </div>
         <div className="flex flex-col leading-tight">
-          <span className="text-[9px] text-[#666666] uppercase">Sig</span>
+          <span className="text-[9px] text-[#666666] uppercase">{t(locale, "ed.lcd.sig")}</span>
           <span className="text-[12px]">{sig[0]}/{sig[1]}</span>
         </div>
       </div>
@@ -292,7 +293,8 @@ export function MusicEditor() {
       } else if (msg.type === "state") {
         useCollabStore.getState().setRemoteState(msg.version, msg.state, msg.senderName);
         applyRemoteState(msg.state, msg.version);
-        toast.info(`${msg.senderName ?? "Collaborator"} updated the project`);
+        const loc = useLocaleStore.getState().locale;
+        toast.info(tf(loc, "ed.toast.collabUpdated", { name: msg.senderName ?? t(loc, "ed.toast.collaborator") }));
       } else if (msg.type === "ack") {
         useCollabStore.getState().setVersion(msg.version);
       } else if (msg.type === "cursor") {
@@ -365,7 +367,7 @@ export function MusicEditor() {
 
   const handleSave = async () => {
     await save();
-    toast.success("Project saved.");
+    toast.success(t(useLocaleStore.getState().locale, "ed.toast.saved"));
   };
 
   const handleExport = async () => {
@@ -377,9 +379,9 @@ export function MusicEditor() {
         await save();
         const job = await renderService.queue(project.id);
         const done = await renderService.pollUntilDone(job.id, (j) => setRenderProgress(j.progress));
-        if (done.status === "failed") throw new Error(done.error ?? "Render failed");
+        if (done.status === "failed") throw new Error(done.error ?? t(locale, "ed.toast.renderFailed"));
         await renderService.download(done.id, `${project.name || "mixdown"}.wav`);
-        toast.success("Server render complete — file downloaded.");
+        toast.success(t(locale, "ed.toast.serverDone"));
       } else {
         const blob = await audioEngine.renderToWav(project.state);
         const url = URL.createObjectURL(blob);
@@ -388,11 +390,11 @@ export function MusicEditor() {
         a.download = `${project.name || "mixdown"}.wav`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Exported WAV mixdown.");
+        toast.success(t(locale, "ed.toast.exported"));
       }
       setActiveModal(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Export failed.");
+      toast.error(err instanceof Error ? err.message : t(locale, "ed.toast.exportFailed"));
     } finally {
       setExporting(false);
       setRenderProgress(0);
@@ -405,11 +407,11 @@ export function MusicEditor() {
       if (project.status !== "Public") await projectService.togglePrivacy(project.id);
     } catch (err) {
       // e.g. 403 when a moderator has taken the project down
-      toast.error(err instanceof Error ? err.message : "Could not publish.");
+      toast.error(err instanceof Error ? err.message : t(locale, "ed.toast.publishFailed"));
       return;
     }
     await save();
-    toast.success("Published to your public feed.");
+    toast.success(t(locale, "ed.toast.published"));
     setActiveModal(null);
   };
 
@@ -483,7 +485,7 @@ export function MusicEditor() {
   if (loading || !project) {
     return (
       <div className="h-screen bg-[#1e1e1e] flex items-center justify-center text-[#888888] text-sm">
-        Loading editor…
+        {t(locale, "ed.loading")}
       </div>
     );
   }
@@ -515,7 +517,7 @@ export function MusicEditor() {
       )}
       {readOnly && (
         <div className="h-5 bg-[#d97706]/20 border-b border-[#d97706]/40 text-[#fbbf24] text-[10px] flex items-center justify-center shrink-0">
-          View-only mode — you can listen but cannot edit this project
+          {t(locale, "ed.viewOnly")}
         </div>
       )}
       {/* TOP MENU BAR */}
@@ -524,62 +526,62 @@ export function MusicEditor() {
           <MusicLabLogo size={18} className="ml-1" />
           <span className="text-[#eeeeee] px-1 font-bold tracking-widest uppercase text-[11px] opacity-90">MusicLab</span>
           <div className="w-px h-3 bg-[#3e3e42] mx-1" />
-          {["File", "Edit", "View", "Track", "Help"].map((item) => (
+          {(["File", "Edit", "View", "Track", "Help"] as const).map((item) => (
             <div key={item} className="relative">
               <button
                 className={`px-2 py-0.5 rounded-[2px] cursor-pointer transition-none ${activeMenu === item.toLowerCase() ? "bg-[#3e3e42] text-white" : "hover:bg-[#333333]"} text-[11px]`}
                 onClick={() => setActiveMenu(activeMenu === item.toLowerCase() ? null : item.toLowerCase())}
                 onMouseEnter={() => activeMenu && setActiveMenu(item.toLowerCase())}
               >
-                {item}
+                {t(locale, `ed.menu.${item.toLowerCase()}` as I18nKey)}
               </button>
               {activeMenu === item.toLowerCase() && (
                 <div className="absolute top-full left-0 mt-0 w-52 bg-[#252526] border border-[#3e3e42] shadow-2xl py-1 z-50 text-[11px] text-[#cccccc]">
                   {item === "File" && (
                     <>
-                      {menuItem("New Project", "Ctrl+N", () => navigate("/editor"))}
-                      {menuItem("Back to Projects", "", () => navigate("/dashboard?tab=projects"))}
+                      {menuItem(t(locale, "ed.m.newProject"), "Ctrl+N", () => navigate("/editor"))}
+                      {menuItem(t(locale, "ed.m.backProjects"), "", () => navigate("/dashboard?tab=projects"))}
                       <div className="h-px bg-[#3e3e42] my-1" />
-                      {menuItem("Save", "Ctrl+S", handleSave)}
-                      {menuItem("Export Audio…", "", () => setActiveModal("export"))}
+                      {menuItem(t(locale, "ed.m.save"), "Ctrl+S", handleSave)}
+                      {menuItem(t(locale, "ed.m.export"), "", () => setActiveModal("export"))}
                     </>
                   )}
                   {item === "Edit" && (
                     <>
-                      {menuItem("Delete Selected Clip", "Del", () => selectedClipId && selectedTrackId && removeClip(selectedTrackId, selectedClipId))}
+                      {menuItem(t(locale, "ed.m.deleteClip"), "Del", () => selectedClipId && selectedTrackId && removeClip(selectedTrackId, selectedClipId))}
                       <div className="h-px bg-[#3e3e42] my-1" />
-                      {menuItem("Select Tool", "V", () => setTool("select"))}
-                      {menuItem("Cut Tool", "C", () => setTool("cut"))}
+                      {menuItem(t(locale, "ed.m.selectTool"), "V", () => setTool("select"))}
+                      {menuItem(t(locale, "ed.m.cutTool"), "C", () => setTool("cut"))}
                       <div className="h-px bg-[#3e3e42] my-1" />
-                      {menuItem("Join Adjacent Clips", "J", () => selectedClipId && selectedTrackId && joinClip(selectedTrackId, selectedClipId))}
+                      {menuItem(t(locale, "ed.m.joinClips"), "J", () => selectedClipId && selectedTrackId && joinClip(selectedTrackId, selectedClipId))}
                     </>
                   )}
                   {item === "View" && (
                     <>
-                      {menuItem("Toggle Browser", "B", () => setShowRightPanel((v) => !v))}
-                      {menuItem("Toggle Mixer", "M", () => setBottomPanelTab("mixer"))}
+                      {menuItem(t(locale, "ed.m.toggleBrowser"), "B", () => setShowRightPanel((v) => !v))}
+                      {menuItem(t(locale, "ed.m.toggleMixer"), "M", () => setBottomPanelTab("mixer"))}
                     </>
                   )}
                   {item === "Track" && (
                     <>
-                      {menuItem("Add Audio Track", "", () => addTrack("audio"))}
-                      {menuItem("Add MIDI Track", "", () => addTrack("synth"))}
-                      {menuItem("Add Drum Track", "", () => addTrack("drum"))}
+                      {menuItem(t(locale, "ed.m.addAudio"), "", () => addTrack("audio"))}
+                      {menuItem(t(locale, "ed.m.addMidi"), "", () => addTrack("synth"))}
+                      {menuItem(t(locale, "ed.m.addDrum"), "", () => addTrack("drum"))}
                       <div className="h-px bg-[#3e3e42] my-1" />
-                      {menuItem("Delete Selected Track", "", () => selectedTrackId && removeTrack(selectedTrackId))}
+                      {menuItem(t(locale, "ed.m.deleteTrack"), "", () => selectedTrackId && removeTrack(selectedTrackId))}
                     </>
                   )}
                   {item === "Help" && (
                     <>
-                      {menuItem("Keyboard: Space = Play", "")}
-                      {menuItem("Keyboard: Ctrl+S = Save", "")}
-                      {menuItem("Keyboard: Ctrl+Z / Ctrl+Y = Undo/Redo", "")}
-                      {menuItem("Keyboard: Del = Delete clip", "")}
-                      {menuItem("Keyboard: J = Join adjacent clips", "")}
+                      {menuItem(t(locale, "ed.m.helpPlay"), "")}
+                      {menuItem(t(locale, "ed.m.helpSave"), "")}
+                      {menuItem(t(locale, "ed.m.helpUndo"), "")}
+                      {menuItem(t(locale, "ed.m.helpDelete"), "")}
+                      {menuItem(t(locale, "ed.m.helpJoin"), "")}
                       <div className="h-px bg-[#3e3e42] my-1" />
                       {!isOwner && reportService.isAvailable() &&
                         menuItem(t(locale, "report.menu.project"), "", () => setReportingProject(true))}
-                      {menuItem("About MusicLab", "")}
+                      {menuItem(t(locale, "ed.m.about"), "")}
                     </>
                   )}
                 </div>
@@ -593,24 +595,24 @@ export function MusicEditor() {
           <button
             onClick={() => setMetronome(!metronomeOn)}
             className={`p-0.5 rounded-[2px] transition-colors ${metronomeOn ? "text-[#0ea5e9] bg-[#0ea5e9]/20" : "text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333]"}`}
-            title="Metronome"
+            title={t(locale, "ed.metronome")}
           >
             <Clock className="w-3.5 h-3.5" />
           </button>
-          <button onClick={() => setActiveModal("settings")} className="p-0.5 rounded-[2px] transition-colors text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333]" title="Settings">
+          <button onClick={() => setActiveModal("settings")} className="p-0.5 rounded-[2px] transition-colors text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333]" title={t(locale, "ed.projectSettings")}>
             <Settings className="w-3.5 h-3.5" />
           </button>
           <div className="w-px h-3 bg-[#3e3e42] mx-1" />
           <button onClick={handleSave} className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] transition-none text-[11px] ${dirty ? "bg-[#0ea5e9] text-white hover:bg-[#0284c7]" : "bg-[#333333] text-[#eeeeee] hover:bg-[#444444]"}`}>
             <Save className="w-3.5 h-3.5" />
-            {dirty ? "Save*" : "Saved"}
+            {t(locale, dirty ? "ed.saveDirty" : "ed.saved")}
           </button>
           <button onClick={() => setActiveModal("export")} className="flex items-center gap-1 px-1.5 py-0.5 bg-[#333333] hover:bg-[#444444] text-[#eeeeee] rounded-[2px] transition-none text-[11px]">
             <Download className="w-3.5 h-3.5" />
-            Export
+            {t(locale, "ed.export")}
           </button>
           <button onClick={() => setActiveModal("publish")} className="flex items-center gap-1 px-1.5 py-0.5 bg-[#059669] hover:bg-[#047857] text-white rounded-[2px] transition-none text-[11px] font-medium">
-            Publish
+            {t(locale, "ed.publish")}
           </button>
         </div>
       </div>
@@ -630,10 +632,10 @@ export function MusicEditor() {
           />
           <div className="w-px h-5 bg-[#3e3e42] mx-1" />
           <div className="flex bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] overflow-hidden">
-            <button onClick={() => setTool("select")} className={`p-1 ${tool === "select" ? "bg-[#444444] text-white" : "text-[#888888] hover:bg-[#333333] hover:text-white"}`} title="Select tool (V)">
+            <button onClick={() => setTool("select")} className={`p-1 ${tool === "select" ? "bg-[#444444] text-white" : "text-[#888888] hover:bg-[#333333] hover:text-white"}`} title={t(locale, "ed.tool.select")}>
               <Menu className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setTool("cut")} className={`p-1 ${tool === "cut" ? "bg-[#444444] text-white" : "text-[#888888] hover:bg-[#333333] hover:text-white"}`} title="Cut tool (C)">
+            <button onClick={() => setTool("cut")} className={`p-1 ${tool === "cut" ? "bg-[#444444] text-white" : "text-[#888888] hover:bg-[#333333] hover:text-white"}`} title={t(locale, "ed.tool.cut")}>
               <Scissors className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -647,13 +649,13 @@ export function MusicEditor() {
             <button onClick={() => (isPlaying ? pause() : play())} className={`w-10 h-7 ${isPlaying ? "bg-[#059669] text-white" : "bg-[#333333] text-[#cccccc] hover:bg-[#444444]"} rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]`}>
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
-            <button onClick={() => stop()} className="w-8 h-7 bg-[#333333] hover:bg-[#444444] rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]" title="Stop">
+            <button onClick={() => stop()} className="w-8 h-7 bg-[#333333] hover:bg-[#444444] rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]" title={t(locale, "ed.stop")}>
               <Circle className="w-3 h-3 text-[#e11d48] fill-current" />
             </button>
             <button onClick={() => seek(audioEngine.lengthInBeats)} className="w-8 h-7 bg-[#333333] hover:bg-[#444444] rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e]">
               <SkipForward className="w-4 h-4" />
             </button>
-            <button onClick={() => setLoop(!loopOn)} className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e] ${loopOn ? "bg-[#0ea5e9]/20 text-[#0ea5e9]" : "bg-[#333333] hover:bg-[#444444] text-[#888]"}`} title="Loop">
+            <button onClick={() => setLoop(!loopOn)} className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-none border border-[#1e1e1e] ${loopOn ? "bg-[#0ea5e9]/20 text-[#0ea5e9]" : "bg-[#333333] hover:bg-[#444444] text-[#888]"}`} title={t(locale, "ed.loop")}>
               <Repeat className="w-4 h-4" />
             </button>
           </div>
@@ -662,7 +664,7 @@ export function MusicEditor() {
 
         <div className="w-1/4 flex justify-end">
           <div className="text-[10px] text-[#666666] bg-[#1e1e1e] border border-[#3e3e42] px-2 py-0.5 rounded-[2px]">
-            {tracks.length} tracks
+            {tf(locale, "ed.tracksCount", { n: tracks.length })}
           </div>
         </div>
       </header>
@@ -681,7 +683,7 @@ export function MusicEditor() {
           <div className="h-6 border-b border-[#3e3e42] flex items-center justify-between px-2 bg-[#1e1e1e]">
             <button onClick={() => addTrack("audio")} className="flex items-center gap-1.5 text-[11px] text-[#888888] hover:text-white transition-colors w-full">
               <Plus className="w-3 h-3" />
-              <span>Add Track</span>
+              <span>{t(locale, "ed.addTrack")}</span>
             </button>
           </div>
 
@@ -698,7 +700,7 @@ export function MusicEditor() {
                     <div className="text-[#888888]">{trackIcon(track.type)}</div>
                     <span className="text-[11px] font-medium text-[#eeeeee] truncate w-24">{track.name}</span>
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); removeTrack(track.id); }} className="text-[#666666] hover:text-[#e11d48]" title="Delete track">
+                  <button onClick={(e) => { e.stopPropagation(); removeTrack(track.id); }} className="text-[#666666] hover:text-[#e11d48]" title={t(locale, "ed.deleteTrack")}>
                     <Trash2 className="w-3 h-3" />
                   </button>
                 </div>
@@ -721,7 +723,7 @@ export function MusicEditor() {
               </div>
             ))}
             {tracks.length === 0 && (
-              <div className="p-4 text-center text-[#666666] text-[11px]">No tracks. Click "Add Track" or drag a sample from the Browser.</div>
+              <div className="p-4 text-center text-[#666666] text-[11px]">{t(locale, "ed.noTracks")}</div>
             )}
           </div>
         </Resizable>
@@ -729,9 +731,9 @@ export function MusicEditor() {
         {/* Timeline & clips */}
         <div className="flex-1 flex flex-col relative overflow-hidden bg-[#1e1e1e]">
           <div className="h-6 border-b border-[#3e3e42] bg-[#252526] flex items-center px-2 justify-between sticky top-0 z-10">
-            <span className="text-[10px] text-[#666666]">{tool === "cut" ? "Cut tool: click a clip to split" : "Drag clips to move · edges to resize"}</span>
+            <span className="text-[10px] text-[#666666]">{t(locale, tool === "cut" ? "ed.hint.cut" : "ed.hint.drag")}</span>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-[#888888]">Zoom:</span>
+              <span className="text-[10px] text-[#888888]">{t(locale, "ed.zoom")}</span>
               <input
                 type="range"
                 min={16}
@@ -740,9 +742,9 @@ export function MusicEditor() {
                 onChange={(e) => setPxPerBeat(Number(e.target.value))}
                 className="w-16 accent-[#0ea5e9]"
               />
-              <span className="text-[10px] text-[#888888]">Grid:</span>
+              <span className="text-[10px] text-[#888888]">{t(locale, "ed.grid")}</span>
               <select value={grid} onChange={(e) => setGrid(e.target.value)} className="bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] text-[10px] text-[#cccccc] outline-none px-1 py-0.5">
-                {Object.keys(GRID_OPTIONS).map((g) => <option key={g}>{g}</option>)}
+                {Object.keys(GRID_OPTIONS).map((g) => <option key={g} value={g}>{g === "Off" ? t(locale, "ed.gridOff") : g}</option>)}
               </select>
             </div>
           </div>
@@ -846,7 +848,7 @@ export function MusicEditor() {
             <div className="h-6 border-b border-[#3e3e42] flex items-center justify-between px-2 bg-[#1e1e1e]">
               <span className="text-[11px] font-medium text-[#cccccc] flex items-center gap-1.5">
                 <ListMusic className="w-3.5 h-3.5" />
-                Browser
+                {t(locale, "ed.browser")}
               </span>
               <button onClick={() => setShowRightPanel(false)} className="text-[#888888] hover:text-white">
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -858,7 +860,7 @@ export function MusicEditor() {
                 <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-[#888888]" />
                 <input
                   type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search samples..."
+                  placeholder={t(locale, "ed.searchSamples")}
                   className="w-full bg-[#1e1e1e] text-[11px] text-[#cccccc] rounded-[2px] pl-6 pr-2 py-1 border border-[#3e3e42] focus:outline-none focus:border-[#0ea5e9]"
                 />
               </div>
@@ -866,7 +868,7 @@ export function MusicEditor() {
 
             <div className="flex-1 overflow-y-auto p-1 space-y-[1px]">
               {filteredAssets.length > 0 && (
-                <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-[#666666]">My Uploads</div>
+                <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-[#666666]">{t(locale, "ed.myUploads")}</div>
               )}
               {filteredAssets.map((asset) => (
                 <div
@@ -885,7 +887,7 @@ export function MusicEditor() {
                 </div>
               ))}
 
-              <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-[#666666]">Samples</div>
+              <div className="px-1 py-1 text-[9px] uppercase tracking-wider text-[#666666]">{t(locale, "ed.samples")}</div>
               {filteredSamples.map((sample) => (
                 <div
                   key={sample.id}
@@ -922,14 +924,14 @@ export function MusicEditor() {
         <div className="h-7 border-b border-[#3e3e42] flex items-center px-2 bg-[#1e1e1e] gap-1">
           {(["mixer", "effects", "midi"] as const).map((tab) => (
             <button key={tab} onClick={() => setBottomPanelTab(tab)} className={`px-3 py-1 text-[11px] font-medium capitalize border-t-2 transition-none ${bottomPanelTab === tab ? "text-[#eeeeee] border-[#0ea5e9] bg-[#252526]" : "text-[#888888] border-transparent hover:text-white hover:bg-[#252526]"}`}>
-              {tab}
+              {t(locale, `ed.tab.${tab}` as I18nKey)}
             </button>
           ))}
           <div className="ml-auto flex items-center gap-2">
             {!showRightPanel && (
               <button onClick={() => setShowRightPanel(true)} className="flex items-center gap-1.5 text-[10px] text-[#888888] hover:text-white">
                 <ListMusic className="w-3 h-3" />
-                Browser
+                {t(locale, "ed.browser")}
               </button>
             )}
             <button className="p-1 text-[#888888] hover:text-white rounded-[2px] hover:bg-[#333333]">
@@ -943,15 +945,15 @@ export function MusicEditor() {
             <div className="flex h-full w-full overflow-x-auto p-2 gap-1 bg-[#1e1e1e]">
               {tracks.map((track) => (
                 <div key={track.id} className="w-[72px] bg-[#252526] border border-[#3e3e42] rounded-[2px] flex flex-col items-center py-1.5 shrink-0">
-                  <input type="range" min={-50} max={50} value={track.pan} onChange={(e) => updateTrack(track.id, { pan: Number(e.target.value) })} className="w-12 accent-[#0ea5e9] mb-1.5 cursor-pointer" title="Pan" />
+                  <input type="range" min={-50} max={50} value={track.pan} onChange={(e) => updateTrack(track.id, { pan: Number(e.target.value) })} className="w-12 accent-[#0ea5e9] mb-1.5 cursor-pointer" title={t(locale, "ed.pan")} />
                   <div className="flex gap-[1px] mb-2 w-full px-2 justify-center">
                     <button onClick={() => toggleMute(track.id)} className={`w-4 h-4 rounded-[1px] text-[8px] font-bold ${track.muted ? "bg-[#d97706] text-white" : "bg-[#333333] text-[#888888]"}`}>M</button>
                     <button onClick={() => toggleSolo(track.id)} className={`w-4 h-4 rounded-[1px] text-[8px] font-bold ${track.solo ? "bg-[#059669] text-white" : "bg-[#333333] text-[#888888]"}`}>S</button>
                   </div>
                   <div className="w-full px-1.5 space-y-[1px] mb-2">
                     <button onClick={() => updateTrack(track.id, { eq: !track.eq })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${track.eq ? "bg-[#0ea5e9]/20 border-[#0ea5e9] text-[#0ea5e9]" : "bg-[#1e1e1e] border-[#333] text-[#888]"}`}>EQ</button>
-                    <button onClick={() => updateTrack(track.id, { reverb: track.reverb > 0 ? 0 : 35 })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${track.reverb > 0 ? "bg-[#0ea5e9]/20 border-[#0ea5e9] text-[#0ea5e9]" : "bg-[#1e1e1e] border-[#333] text-[#888]"}`}>Reverb</button>
-                    <button onClick={() => updateTrack(track.id, { delay: (track.delay ?? 0) > 0 ? 0 : 35 })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${(track.delay ?? 0) > 0 ? "bg-[#8b5cf6]/20 border-[#8b5cf6] text-[#c4b5fd]" : "bg-[#1e1e1e] border-[#333] text-[#888]"}`}>Delay</button>
+                    <button onClick={() => updateTrack(track.id, { reverb: track.reverb > 0 ? 0 : 35 })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${track.reverb > 0 ? "bg-[#0ea5e9]/20 border-[#0ea5e9] text-[#0ea5e9]" : "bg-[#1e1e1e] border-[#333] text-[#888]"}`}>{t(locale, "ed.fx.reverb")}</button>
+                    <button onClick={() => updateTrack(track.id, { delay: (track.delay ?? 0) > 0 ? 0 : 35 })} className={`h-3.5 w-full border rounded-[1px] text-[8px] flex items-center px-1 truncate ${(track.delay ?? 0) > 0 ? "bg-[#8b5cf6]/20 border-[#8b5cf6] text-[#c4b5fd]" : "bg-[#1e1e1e] border-[#333] text-[#888]"}`}>{t(locale, "ed.fx.delay")}</button>
                   </div>
                   <div className="flex-1 flex gap-1 w-full px-3 relative">
                     <Fader value={track.volume} onChange={(v) => updateTrack(track.id, { volume: v })} />
@@ -964,7 +966,7 @@ export function MusicEditor() {
 
               <div className="w-4 flex items-center justify-center"><div className="h-full w-px bg-[#3e3e42]" /></div>
               <div className="w-[80px] bg-[#2d2d2d] border border-[#3e3e42] rounded-[2px] flex flex-col items-center py-1.5 shrink-0">
-                <div className="text-[10px] text-[#eeeeee] font-medium mb-2 mt-1">MASTER</div>
+                <div className="text-[10px] text-[#eeeeee] font-medium mb-2 mt-1">{t(locale, "ed.master")}</div>
                 <div className="flex-1 flex gap-1 w-full px-4 relative">
                   <Fader value={project.state.masterVolume} onChange={setMasterVolume} color="#0ea5e9" />
                   <Meter master className="w-2" />
@@ -978,25 +980,25 @@ export function MusicEditor() {
             <div className="p-4 text-[12px] text-[#cccccc] w-full">
               {selectedTrack ? (
                 <div className="max-w-md space-y-4">
-                  <h3 className="text-[#eeeeee] font-medium">FX Chain — {selectedTrack.name}</h3>
+                  <h3 className="text-[#eeeeee] font-medium">{tf(locale, "ed.fx.chain", { name: selectedTrack.name })}</h3>
                   <div className="flex items-center justify-between bg-[#252526] border border-[#3e3e42] rounded-lg px-4 py-3">
-                    <span>EQ (Peaking +4dB @ 1.2kHz)</span>
+                    <span>{t(locale, "ed.fx.eq")}</span>
                     <button onClick={() => updateTrack(selectedTrack.id, { eq: !selectedTrack.eq })} className={`w-10 h-6 rounded-full relative border ${selectedTrack.eq ? "bg-[#0ea5e9]/20 border-[#0ea5e9]" : "bg-[#1e1e1e] border-[#3e3e42]"}`}>
                       <div className={`absolute top-[3px] left-[3px] bg-[#eeeeee] w-4 h-4 rounded-full transition-transform ${selectedTrack.eq ? "translate-x-4" : ""}`} />
                     </button>
                   </div>
                   <div className="bg-[#252526] border border-[#3e3e42] rounded-lg px-4 py-3">
-                    <div className="flex justify-between mb-2"><span>Reverb (wet)</span><span className="font-mono text-[#0ea5e9]">{selectedTrack.reverb}%</span></div>
+                    <div className="flex justify-between mb-2"><span>{t(locale, "ed.fx.reverbWet")}</span><span className="font-mono text-[#0ea5e9]">{selectedTrack.reverb}%</span></div>
                     <input type="range" min={0} max={100} value={selectedTrack.reverb} onChange={(e) => updateTrack(selectedTrack.id, { reverb: Number(e.target.value) })} className="w-full accent-[#0ea5e9]" />
                   </div>
                   <div className="bg-[#252526] border border-[#3e3e42] rounded-lg px-4 py-3">
-                    <div className="flex justify-between mb-2"><span>Delay (wet)</span><span className="font-mono text-[#8b5cf6]">{selectedTrack.delay ?? 0}%</span></div>
+                    <div className="flex justify-between mb-2"><span>{t(locale, "ed.fx.delayWet")}</span><span className="font-mono text-[#8b5cf6]">{selectedTrack.delay ?? 0}%</span></div>
                     <input type="range" min={0} max={100} value={selectedTrack.delay ?? 0} onChange={(e) => updateTrack(selectedTrack.id, { delay: Number(e.target.value) })} className="w-full accent-[#8b5cf6]" />
-                    <p className="text-[10px] text-[#666] mt-2">Tape-style feedback delay (~dotted 8th).</p>
+                    <p className="text-[10px] text-[#666] mt-2">{t(locale, "ed.fx.delayNote")}</p>
                   </div>
                 </div>
               ) : (
-                <p className="text-[#666666]">Select a track to edit its effects chain.</p>
+                <p className="text-[#666666]">{t(locale, "ed.fx.select")}</p>
               )}
             </div>
           )}
@@ -1006,9 +1008,9 @@ export function MusicEditor() {
               {selectedClip && selectedClip.type === "midi" && selectedTrack ? (
                 <>
                   <div className="px-3 py-1 border-b border-[#3e3e42] text-[10px] text-[#888] flex items-center justify-between gap-2">
-                    <span>Piano Roll — {selectedClip.name}</span>
+                    <span>{tf(locale, "ed.midi.title", { name: selectedClip.name })}</span>
                     <div className="flex items-center gap-2">
-                      <span>{(selectedClip.notes ?? []).length} notes</span>
+                      <span>{tf(locale, "ed.midi.notes", { n: (selectedClip.notes ?? []).length })}</span>
                       {!readOnly && (
                         <>
                           <input
@@ -1021,9 +1023,9 @@ export function MusicEditor() {
                               if (!file) return;
                               try {
                                 await importMidiToClip(selectedTrack.id, selectedClip.id, file);
-                                toast.success(`Imported ${file.name}`);
+                                toast.success(tf(locale, "ed.midi.imported", { name: file.name }));
                               } catch {
-                                toast.error("MIDI import failed");
+                                toast.error(t(locale, "ed.midi.importFailed"));
                               }
                               e.target.value = "";
                             }}
@@ -1031,30 +1033,30 @@ export function MusicEditor() {
                           <button
                             onClick={() => midiImportRef.current?.click()}
                             className="flex items-center gap-1 px-2 py-0.5 bg-[#333] hover:bg-[#444] rounded text-[#ccc]"
-                            title="Import .mid into this clip"
+                            title={t(locale, "ed.midi.importTitle")}
                           >
                             <Upload className="w-3 h-3" />
-                            Import
+                            {t(locale, "ed.midi.import")}
                           </button>
                           <button
                             onClick={() => {
                               const bytes = exportClipToMidi(selectedClip, project.state.bpm, selectedClip.name);
                               downloadMidiBytes(bytes, `${selectedClip.name}.mid`);
-                              toast.success("MIDI clip exported");
+                              toast.success(t(locale, "ed.midi.clipExported"));
                             }}
                             className="px-2 py-0.5 bg-[#333] hover:bg-[#444] rounded text-[#ccc]"
                           >
-                            Export clip
+                            {t(locale, "ed.midi.exportClip")}
                           </button>
                           <button
                             onClick={() => {
                               const bytes = exportProjectMidi(project.state, project.name);
                               downloadMidiBytes(bytes, `${project.name}.mid`);
-                              toast.success("Project MIDI exported");
+                              toast.success(t(locale, "ed.midi.projectExported"));
                             }}
                             className="px-2 py-0.5 bg-[#333] hover:bg-[#444] rounded text-[#ccc]"
                           >
-                            Export all
+                            {t(locale, "ed.midi.exportAll")}
                           </button>
                           <div className="flex items-center gap-1">
                             <Grid3x3 className="w-3 h-3 text-[#666]" />
@@ -1070,11 +1072,11 @@ export function MusicEditor() {
                             <button
                               onClick={() => {
                                 quantizeMidiClip(selectedTrack.id, selectedClip.id, quantizeGrid);
-                                toast.success(`Quantized to ${quantizeGrid} beats`);
+                                toast.success(tf(locale, "ed.midi.quantized", { grid: quantizeGrid }));
                               }}
                               className="px-2 py-0.5 bg-[#0ea5e9]/20 hover:bg-[#0ea5e9]/30 text-[#0ea5e9] rounded"
                             >
-                              Quantize
+                              {t(locale, "ed.midi.quantize")}
                             </button>
                           </div>
                         </>
@@ -1096,7 +1098,7 @@ export function MusicEditor() {
                 <div className="w-full h-full flex items-center justify-center text-[#555555] flex-col gap-2">
                   <Music className="w-6 h-6" />
                   <p className="text-[11px] text-center px-4">
-                    Select a MIDI clip, or double-click a Synth/Drum track lane to create one
+                    {t(locale, "ed.midi.empty")}
                   </p>
                 </div>
               )}
@@ -1119,7 +1121,7 @@ export function MusicEditor() {
           <div className="bg-[#252526] border border-[#3e3e42] rounded-[4px] shadow-2xl w-full max-w-sm overflow-hidden text-[12px] text-[#cccccc]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-3 py-2 border-b border-[#3e3e42] bg-[#1e1e1e]">
               <h3 className="text-white font-medium">
-                {activeModal === "settings" ? "Project Settings" : activeModal === "export" ? "Export Audio" : "Publish to MusicLab"}
+                {t(locale, activeModal === "settings" ? "ed.modal.settings" : activeModal === "export" ? "ed.modal.export" : "ed.modal.publish")}
               </h3>
               <button onClick={() => setActiveModal(null)} className="text-[#888888] hover:text-white"><X className="w-4 h-4" /></button>
             </div>
@@ -1127,28 +1129,28 @@ export function MusicEditor() {
               {activeModal === "export" && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[11px] text-[#888888] block mb-1">Render mode</label>
+                    <label className="text-[11px] text-[#888888] block mb-1">{t(locale, "ed.export.mode")}</label>
                     <select
                       value={exportMode}
                       onChange={(e) => setExportMode(e.target.value as "local" | "server")}
                       className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] px-2 py-1.5 text-[#eeeeee] focus:outline-none focus:border-[#0ea5e9]"
                     >
-                      <option value="local">Local (browser — instant)</option>
+                      <option value="local">{t(locale, "ed.export.local")}</option>
                       {renderService.isAvailable() && (
-                        <option value="server">Server (Redis + BullMQ worker)</option>
+                        <option value="server">{t(locale, "ed.export.server")}</option>
                       )}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#888888] block mb-1">Format</label>
+                    <label className="text-[11px] text-[#888888] block mb-1">{t(locale, "ed.export.format")}</label>
                     <select className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] px-2 py-1.5 text-[#eeeeee] focus:outline-none focus:border-[#0ea5e9]">
-                      <option>WAV (Lossless 44.1 kHz)</option>
+                      <option>{t(locale, "ed.export.wav")}</option>
                     </select>
                   </div>
                   <p className="text-[11px] text-[#888888]">
                     {exportMode === "server"
-                      ? "Mixdown runs on the backend worker — useful for long projects without blocking the browser."
-                      : "The arrangement is rendered offline in your browser and downloaded as WAV."}
+                      ? t(locale, "ed.export.hintServer")
+                      : t(locale, "ed.export.hintLocal")}
                   </p>
                   {exporting && exportMode === "server" && renderProgress > 0 && (
                     <div className="w-full bg-[#1e1e1e] rounded h-1.5 overflow-hidden">
@@ -1156,31 +1158,31 @@ export function MusicEditor() {
                     </div>
                   )}
                   <button onClick={handleExport} disabled={exporting} className="w-full py-1.5 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium rounded-[2px] transition-none mt-2 disabled:opacity-60">
-                    {exporting ? (exportMode === "server" ? `Rendering… ${renderProgress}%` : "Rendering…") : "Start Export"}
+                    {exporting ? (exportMode === "server" ? tf(locale, "ed.export.renderingPct", { pct: renderProgress }) : t(locale, "ed.export.rendering")) : t(locale, "ed.export.start")}
                   </button>
                 </div>
               )}
               {activeModal === "publish" && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[11px] text-[#888888] block mb-1">Track Title</label>
+                    <label className="text-[11px] text-[#888888] block mb-1">{t(locale, "ed.publish.title")}</label>
                     <input type="text" value={project.name} onChange={(e) => rename(e.target.value)} className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] px-2 py-1.5 text-[#eeeeee] focus:outline-none focus:border-[#0ea5e9]" />
                   </div>
-                  <p className="text-[11px] text-[#888888]">Publishing makes this project public on your feed.</p>
-                  <button onClick={handlePublish} className="w-full py-1.5 bg-[#059669] hover:bg-[#047857] text-white font-medium rounded-[2px] transition-none mt-2">Publish to Feed</button>
+                  <p className="text-[11px] text-[#888888]">{t(locale, "ed.publish.hint")}</p>
+                  <button onClick={handlePublish} className="w-full py-1.5 bg-[#059669] hover:bg-[#047857] text-white font-medium rounded-[2px] transition-none mt-2">{t(locale, "ed.publish.button")}</button>
                 </div>
               )}
               {activeModal === "settings" && (
                 <div className="space-y-3 text-[11px]">
                   <div className="flex justify-between items-center text-[#cccccc]">
-                    <span>Tempo (BPM)</span>
+                    <span>{t(locale, "ed.settings.tempo")}</span>
                     <input type="number" value={project.state.bpm} onChange={(e) => useEditorStore.getState().setBpm(Number(e.target.value))} className="w-16 bg-[#1e1e1e] border border-[#3e3e42] rounded px-2 py-1 text-[#eeeeee] focus:outline-none" />
                   </div>
                   <div className="flex justify-between items-center text-[#cccccc]">
-                    <span>Master Volume</span>
+                    <span>{t(locale, "ed.settings.master")}</span>
                     <input type="range" min={0} max={100} value={project.state.masterVolume} onChange={(e) => setMasterVolume(Number(e.target.value))} className="accent-[#0ea5e9]" />
                   </div>
-                  <p className="text-[#666666]">Grid snap and tools are available from the toolbar above.</p>
+                  <p className="text-[#666666]">{t(locale, "ed.settings.hint")}</p>
                 </div>
               )}
             </div>

@@ -2,20 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell } from "lucide-react";
 import { useLocaleStore } from "../../store/localeStore";
-import { t, tf, type I18nKey, type Locale } from "../../lib/i18n";
+import { t, tf, type Locale } from "../../lib/i18n";
 import { timeAgo } from "../../lib/format";
 import { notificationService } from "../../services/notifications";
-import { REPORT_TYPES } from "../../services/reports";
+import { reportTypeLabel } from "../../services/reports";
 import type { AppNotification } from "../../types";
 
 const POLL_MS = 60_000;
 
-function reasonLabel(locale: Locale, reason?: string | null): string {
-  if (!reason) return "";
-  return (REPORT_TYPES as readonly string[]).includes(reason)
-    ? t(locale, `report.type.${reason}` as I18nKey)
-    : reason;
-}
+const reasonLabel = reportTypeLabel;
 
 /** Builds the sentence from `type` + `data` so it follows the user's language. */
 export function notificationText(locale: Locale, n: AppNotification): string {
@@ -146,7 +141,7 @@ export function NotificationBell() {
                     {!n.read && <div className="w-1.5 h-1.5 mt-1 rounded-full bg-[#0ea5e9] shrink-0" />}
                     <p className="text-[#eeeeee]">{notificationText(locale, n)}</p>
                   </div>
-                  <p className={`text-[10px] text-[#888888] mt-0.5 ${n.read ? "" : "ml-3"}`}>{timeAgo(n.createdAt)}</p>
+                  <p className={`text-[10px] text-[#888888] mt-0.5 ${n.read ? "" : "ml-3"}`}>{timeAgo(n.createdAt, locale)}</p>
                 </div>
               ))}
             {!live &&

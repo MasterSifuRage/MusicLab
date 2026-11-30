@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -31,7 +31,7 @@
 |-------|---------|------------|---------|
 | **Phase 1** | Frontend SPA + Web Audio + IndexedDB (offline) | ✅ | Chạy `frontend` không cần backend |
 | **Phase 2** | Backend Express + PostgreSQL + JWT + dual-mode API | ✅ | `VITE_API_URL` hoặc `VITE_USE_API` |
-| **Phase 3** | Redis/BullMQ render, WebSocket collab, Piano Roll/MIDI, polish Editor | ⚠️ ~87% | Còn i18n editor, humanize, SMF Type 1, conflict OT |
+| **Phase 3** | Redis/BullMQ render, WebSocket collab, Piano Roll/MIDI, polish Editor | ⚠️ ~87% | Còn humanize, SMF Type 1, conflict OT |
 | **Phase 4** | Production hardening (S3, HTTPS, tests đầy đủ) | ❌ | Xem mục 6 |
 
 ---
@@ -64,7 +64,7 @@
 | 5 | Demo offline (IndexedDB) | ✅ | Login không cần backend — seed tự động | `authService.loginAs()` |
 | 6 | Quên mật khẩu | ❌ | Link hiển thị nhưng chưa có flow | UI placeholder trên `/login` |
 | 7 | i18n Landing + Login | ✅ | Settings → Ngôn ngữ EN/VI | `lib/i18n.ts` |
-| 8 | i18n Sign Up | ❌ | `/signup` — toàn bộ tiếng Anh cứng | Chưa dùng `t()` |
+| 8 | i18n Sign Up | ✅ | `/signup` — EN/VI theo ngôn ngữ đang chọn | `SignUpPage.tsx` dùng `t()`/`tf()`; lỗi từ server hiển thị nguyên văn |
 | 9 | **Ngôn ngữ theo tài khoản** | ✅ | Settings → Interface Language | Lưu `localStorage` theo `userId` + `profile_meta.locale` (API) |
 
 **Tài khoản demo (API mode):**
@@ -85,7 +85,7 @@
 | 3 | Danh sách dự án gần đây | ✅ | Tab **My Projects** | Xóa, đổi privacy |
 | 4 | Cài đặt Creator | ✅ | Tab **Settings** — snap grid, auto-scroll, **HQ waveform**, ngôn ngữ | `SettingsPanel.tsx` — lưu qua **Save Changes** |
 | 5 | Thông báo (chuông) | ✅ | Chế độ API: thông báo thật (cảnh báo, gỡ/khôi phục dự án, khóa tài khoản, lời mời cộng tác); poll 60s, "Mark all read", bấm để mở link | `NotificationBell.tsx`, `/api/notifications`. Offline vẫn là dữ liệu mẫu có nhãn |
-| 6 | i18n sidebar + settings | ✅ | EN/VI trong Settings + nav | Home/Projects vẫn một phần tiếng Anh |
+| 6 | i18n sidebar + settings + Home/Projects | ✅ | EN/VI trong Settings, nav, Home, My Projects (cả "x phút trước" qua `timeAgo(iso, locale)`) | Trạng thái Public/Private hiển thị theo ngôn ngữ |
 | 7 | **Cài đặt theo tài khoản** | ✅ | Snap grid, auto-scroll, HQ waveform, privacy mặc định, tùy chọn Admin | API: `profile_meta.settings` (PATCH `/api/auth/me` merge, không ghi đè); offline: `musiclab.settings.<userId>`; key cũ chuyển cho user đầu tiên. `toPublicUser` đã trả `locale` và `settings` |
 
 ---
@@ -127,7 +127,7 @@
 | 15 | Auto-scroll playhead | ✅ | Bật trong Creator Settings | |
 | 16 | Lưu dự án | ✅ | **Ctrl+S** hoặc File → Save | JSONB + version (API) |
 | 17 | Đổi tên dự án | ✅ | Click tên trên header editor | |
-| 18 | i18n giao diện Editor | ❌ | Menu File/Edit/Mixer, tab, modal | `MusicEditor.tsx` — chưa dùng `useLocaleStore` |
+| 18 | i18n giao diện Editor | ✅ | Menu, transport, LCD, Browser, Mixer/Effects/MIDI, modal Export/Publish/Settings, toast, panel Collab | Key `ed.*` và `collab.*` trong `lib/i18n.ts`; tên track/sample/clip do người dùng đặt nên giữ nguyên |
 
 ---
 
@@ -217,7 +217,7 @@
 | 4 | System logs | ✅ | Tab Logs | |
 | 5 | Admin Settings | ✅ | Tab Settings — i18n, alerts | |
 | 6 | Sidebar thương hiệu **MusicLab** | ✅ | Logo ảnh + chữ MusicLab | Giống Creator (không còn chữ A đỏ) |
-| 7 | i18n Admin UI | ⚠️ | Settings, Reports, Taken Down đã EN/VI | Stats, Users, Logs còn tiếng Anh (Nhóm 2) |
+| 7 | i18n Admin UI | ✅ | Overview, Users, Reports, Taken Down, Logs, Settings đều EN/VI | Nội dung dòng System Logs và tiêu đề cột file CSV giữ tiếng Anh (dữ liệu audit) |
 | 8 | Ghi audit admin thật | ✅ | Log ghi **username admin thật** (API: tra DB theo JWT; offline: user đang đăng nhập) | `adminName()` trong `admin/routes.ts` |
 | 9 | Lọc System Logs | ✅ | Tab Logs → **Filter** (tìm chữ + chọn admin + Xóa lọc) | `SystemLogsView` |
 | 10 | Tải System Logs (CSV) | ✅ | Tab Logs → **Download Logs** — xuất đúng danh sách đang lọc | `lib/csv.ts` (BOM UTF-8, chống formula injection) |
@@ -292,8 +292,8 @@ cd backend && npm run db:migrate
 | 🔴 Cao | HTTPS Certbot + nginx TLS | ❌ | Production VPS |
 | 🔴 Cao | S3/R2 cho upload, render, avatar/cover | ❌ | Tránh mất file; thay base64 `profile_meta` |
 | 🟡 Trung | Unit tests (auth, render, collab access) | ❌ | Bổ sung vào CI |
-| 🟡 Trung | i18n toàn bộ Music Editor | ❌ | UI editor ~100% tiếng Anh cứng |
-| 🟡 Trung | i18n Sign Up + Admin dashboard | ❌ | Trang còn thiếu locale |
+| 🟡 Trung | i18n toàn bộ Music Editor | ✅ | Xong ở nhóm 2 |
+| 🟡 Trung | i18n Sign Up + Admin dashboard | ✅ | Xong ở nhóm 2 |
 | 🟡 Trung | Cài đặt Creator/Admin **theo tài khoản** | ✅ | Xong ở nhóm 3 (`session.ts` theo user + `profile_meta.settings`) |
 | 🟡 Trung | Mời collab bằng username | ❌ | API chỉ nhận email |
 | 🟡 Trung | Humanize MIDI | ❌ | Piano Roll |

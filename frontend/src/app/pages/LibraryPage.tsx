@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf } from "../../lib/i18n";
 import { ApiError } from "../../lib/api";
 import { assetService, STORAGE_QUOTA_BYTES } from "../../services/assets";
 import { audioEngine } from "../../audio/AudioEngine";
@@ -85,13 +85,13 @@ export function LibraryPage() {
         if (err instanceof ApiError && err.status === 413) {
           toast.error(t(locale, "library.quotaExceeded"));
         } else {
-          toast.error(`Failed to upload ${file.name}`);
+          toast.error(tf(locale, "library.uploadFailed", { name: file.name }));
         }
       }
     }
     setUploading(false);
     setShowUpload(false);
-    if (ok > 0) toast.success(`Uploaded ${ok} file${ok === 1 ? "" : "s"}.`);
+    if (ok > 0) toast.success(tf(locale, "library.uploaded", { n: ok }));
     refresh();
   };
 
@@ -106,14 +106,14 @@ export function LibraryPage() {
       URL.revokeObjectURL(url);
     } catch (err) {
       toast.error(
-        err instanceof ApiError && err.status === 410 ? t(locale, "library.fileMissing") : "Download failed."
+        err instanceof ApiError && err.status === 410 ? t(locale, "library.fileMissing") : t(locale, "library.downloadFailed")
       );
     }
   };
 
   const handleDelete = async (asset: Asset) => {
     await assetService.remove(asset.id);
-    toast.success(`Removed ${asset.name}.`);
+    toast.success(tf(locale, "library.removed", { name: asset.name }));
     refresh();
   };
 

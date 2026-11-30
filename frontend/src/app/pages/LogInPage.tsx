@@ -5,7 +5,7 @@ import { MusicLabBrand } from "../components/MusicLabLogo";
 import { toast } from "sonner";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf } from "../../lib/i18n";
 import { AUTH_NOTICE_KEY } from "../../lib/api";
 
 export function LogInPage() {
@@ -34,7 +34,7 @@ export function LogInPage() {
     setLoading(true);
     try {
       const user = await login(identifier, password);
-      toast.success(`Welcome back, ${user.username}!`);
+      toast.success(tf(locale, "auth.welcomeBack", { name: user.username }));
       navigate(user.role === "admin" ? "/admin" : "/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Login failed.");
@@ -47,10 +47,10 @@ export function LogInPage() {
     setLoading(true);
     try {
       const user = await loginAs(role);
-      toast.success(`Signed in as demo ${role}.`);
+      toast.success(tf(locale, "auth.demoSignedIn", { role }));
       navigate(user.role === "admin" ? "/admin" : "/dashboard");
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Could not sign in.");
+      toast.error(err instanceof Error ? err.message : t(locale, "auth.signInFailed"));
     } finally {
       setLoading(false);
     }

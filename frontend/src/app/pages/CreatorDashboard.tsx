@@ -7,7 +7,7 @@ import { SettingsPanel } from "../components/SettingsPanel";
 import { NotificationBell } from "../components/NotificationBell";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf, type I18nKey, type Locale } from "../../lib/i18n";
 import { creatorSidebarLinks } from "../../lib/dashboardNav";
 import { projectService } from "../../services/projects";
 import { getSettings } from "../../lib/session";
@@ -20,25 +20,37 @@ const trendingTracks = [
   { id: 3, title: "Urban Jungle", artist: "BeatMaker", plays: "750K" },
 ];
 
+/** Renders a translated sentence with `{name}` shown in bold quotes. */
+function NameMessage({ locale, k, name }: { locale: Locale; k: I18nKey; name: string }) {
+  const [before, after = ""] = t(locale, k).split("{name}");
+  return (
+    <>
+      {before}
+      <strong className="text-white">"{name}"</strong>
+      {after}
+    </>
+  );
+}
+
 function HomeView({ projects, username }: { projects: Project[]; username: string }) {
   const locale = useLocaleStore((s) => s.locale);
   return (
     <div className="p-6">
-      <h1 className="text-[18px] text-[#eeeeee] mb-1 font-medium">Hello, {username}</h1>
-      <p className="text-[13px] text-[#888888] mb-8">Ready to make some music today?</p>
+      <h1 className="text-[18px] text-[#eeeeee] mb-1 font-medium">{tf(locale, "home.hello", { name: username })}</h1>
+      <p className="text-[13px] text-[#888888] mb-8">{t(locale, "home.subtitle")}</p>
 
       <section className="mb-8">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-[12px] text-[#888888] font-medium uppercase tracking-wider">Recent Projects</h2>
+          <h2 className="text-[12px] text-[#888888] font-medium uppercase tracking-wider">{t(locale, "home.recent")}</h2>
           <Link to="/dashboard?tab=projects" className="text-[#0ea5e9] hover:text-[#38bdf8] text-[12px] transition-colors">
-            View All
+            {t(locale, "home.viewAll")}
           </Link>
         </div>
         {projects.length === 0 ? (
           <div className="bg-[#252526] border border-dashed border-[#3e3e42] rounded-xl p-10 text-center text-[#888888]">
-            <p className="text-[13px] mb-3">You have no projects yet.</p>
+            <p className="text-[13px] mb-3">{t(locale, "home.noProjects")}</p>
             <Link to="/editor" className="inline-flex items-center gap-2 bg-[#0ea5e9] text-white px-4 py-2 rounded-lg text-[13px] font-medium hover:bg-[#0284c7] transition-colors">
-              <Plus className="w-4 h-4" /> Create your first project
+              <Plus className="w-4 h-4" /> {t(locale, "home.createFirst")}
             </Link>
           </div>
         ) : (
@@ -58,7 +70,7 @@ function HomeView({ projects, username }: { projects: Project[]; username: strin
                 </div>
                 <div className="p-4">
                   <h3 className="text-[#eeeeee] text-[14px] mb-1 truncate font-medium">{project.name}</h3>
-                  <p className="text-[12px] text-[#888888]">Last edited {timeAgo(project.updatedAt)}</p>
+                  <p className="text-[12px] text-[#888888]">{tf(locale, "home.lastEdited", { time: timeAgo(project.updatedAt, locale) })}</p>
                 </div>
               </Link>
             ))}
@@ -68,7 +80,7 @@ function HomeView({ projects, username }: { projects: Project[]; username: strin
 
       <section>
         <h2 className="text-[12px] text-[#888888] mb-4 font-medium uppercase tracking-wider flex items-center gap-2">
-          Explore Trending Tracks
+          {t(locale, "home.trending")}
           <span className="text-[9px] normal-case tracking-wider text-[#f59e0b] border border-[#f59e0b]/40 rounded px-1 py-0.5">
             {t(locale, "common.sampleData")}
           </span>
@@ -83,7 +95,7 @@ function HomeView({ projects, username }: { projects: Project[]; username: strin
                 <h3 className="text-[#eeeeee] text-[14px] font-medium">{track.title}</h3>
                 <p className="text-[12px] text-[#888888]">{track.artist}</p>
               </div>
-              <div className="text-[#888888] text-[12px] bg-[#1e1e1e] px-2 py-1 rounded-md border border-[#3e3e42]">{track.plays} plays</div>
+              <div className="text-[#888888] text-[12px] bg-[#1e1e1e] px-2 py-1 rounded-md border border-[#3e3e42]">{tf(locale, "home.plays", { n: track.plays })}</div>
             </div>
           ))}
         </div>
@@ -105,10 +117,10 @@ function ProjectsView({
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-[18px] text-[#eeeeee] font-medium">My Projects</h1>
+        <h1 className="text-[18px] text-[#eeeeee] font-medium">{t(locale, "projects.title")}</h1>
         <Link to="/editor" className="bg-[#0ea5e9] text-white hover:bg-[#0284c7] px-4 py-2 rounded-lg transition-colors flex items-center gap-2 text-[13px] font-medium shadow-sm shadow-[#0ea5e9]/20">
           <Plus className="w-4 h-4" />
-          New Project
+          {t(locale, "projects.new")}
         </Link>
       </div>
 
@@ -116,10 +128,10 @@ function ProjectsView({
         <table className="w-full text-[13px]">
           <thead>
             <tr className="border-b border-[#3e3e42] bg-[#1e1e1e]">
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-2/5">Project Name</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Status</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Last Edited</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-24">Actions</th>
+              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-2/5">{t(locale, "projects.col.name")}</th>
+              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "projects.col.status")}</th>
+              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">{t(locale, "projects.col.edited")}</th>
+              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-24">{t(locale, "projects.col.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -137,7 +149,7 @@ function ProjectsView({
                   <span className={`inline-block px-2 py-1 text-[11px] rounded-md font-medium border ${
                     project.status === "Public" ? "bg-[#059669]/10 text-[#059669] border-[#059669]/20" : "bg-[#1e1e1e] text-[#888888] border-[#3e3e42]"
                   }`}>
-                    {project.status}
+                    {t(locale, `projects.status.${project.status}` as I18nKey)}
                   </span>
                   {project.takedown && (
                     <span
@@ -148,7 +160,7 @@ function ProjectsView({
                     </span>
                   )}
                 </td>
-                <td className="px-6 py-4 text-[#888888]">{timeAgo(project.updatedAt)}</td>
+                <td className="px-6 py-4 text-[#888888]">{timeAgo(project.updatedAt, locale)}</td>
                 <td className="px-6 py-4">
                   <div className="flex gap-3">
                     <button onClick={() => onProjectAction("edit", project)} className="text-[#888888] hover:text-[#0ea5e9] transition-colors p-1.5 rounded-md hover:bg-[#0ea5e9]/10">
@@ -163,7 +175,7 @@ function ProjectsView({
             ))}
             {!loading && projects.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-[#888888]">No projects found. Create one to get started!</td>
+                <td colSpan={4} className="px-6 py-8 text-center text-[#888888]">{t(locale, "projects.empty")}</td>
               </tr>
             )}
             {loading && (
@@ -227,14 +239,14 @@ export function CreatorDashboard() {
     if (!actionPopup) return;
     if (actionPopup.action === "delete") {
       await projectService.remove(actionPopup.project.id);
-      toast.success(`Deleted "${actionPopup.project.name}".`);
+      toast.success(tf(locale, "projects.deleted", { name: actionPopup.project.name }));
     } else {
       try {
         await projectService.togglePrivacy(actionPopup.project.id);
-        toast.success("Privacy updated.");
+        toast.success(t(locale, "projects.privacyUpdated"));
       } catch (err) {
         // e.g. 403 when a moderator has taken the project down
-        toast.error(err instanceof Error ? err.message : "Could not update privacy.");
+        toast.error(err instanceof Error ? err.message : t(locale, "projects.privacyFailed"));
       }
     }
     setActionPopup(null);
@@ -280,7 +292,7 @@ export function CreatorDashboard() {
           <div className="bg-[#252526] border border-[#3e3e42] rounded-xl p-5 w-full max-w-sm shadow-2xl text-[12px]">
             <div className="flex justify-between items-center mb-4 border-b border-[#3e3e42] pb-2">
               <h3 className="text-[15px] text-[#eeeeee] font-medium">
-                {actionPopup.action === "delete" ? "Delete Project" : "Edit Project Settings"}
+                {t(locale, actionPopup.action === "delete" ? "projects.dialog.deleteTitle" : "projects.dialog.editTitle")}
               </h3>
               <button onClick={() => setActionPopup(null)} className="text-[#888888] hover:text-white transition-colors">
                 <X className="w-4 h-4" />
@@ -288,22 +300,22 @@ export function CreatorDashboard() {
             </div>
 
             <p className="text-[#cccccc] mb-6 text-[13px] leading-relaxed">
-              {actionPopup.action === "delete" ? (
-                <>Are you sure you want to delete <strong className="text-white">"{actionPopup.project.name}"</strong>? This action cannot be undone.</>
-              ) : (
-                <>Do you want to toggle the privacy status of <strong className="text-white">"{actionPopup.project.name}"</strong>?</>
-              )}
+              <NameMessage
+                locale={locale}
+                k={actionPopup.action === "delete" ? "projects.dialog.deleteBody" : "projects.dialog.toggleBody"}
+                name={actionPopup.project.name}
+              />
             </p>
 
             <div className="flex justify-end gap-2">
               <button onClick={() => setActionPopup(null)} className="px-4 py-2 text-[#888888] hover:text-white hover:bg-[#333333] rounded-lg transition-colors border border-transparent">
-                Cancel
+                {t(locale, "common.cancel")}
               </button>
               <button
                 onClick={executeAction}
                 className={`px-4 py-2 rounded-lg font-medium transition-colors text-white ${actionPopup.action === "delete" ? "bg-[#e11d48] hover:bg-[#be123c]" : "bg-[#0ea5e9] hover:bg-[#0284c7]"}`}
               >
-                {actionPopup.action === "delete" ? "Delete" : "Toggle Privacy"}
+                {t(locale, actionPopup.action === "delete" ? "projects.delete" : "projects.togglePrivacy")}
               </button>
             </div>
           </div>

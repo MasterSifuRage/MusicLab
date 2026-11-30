@@ -64,7 +64,7 @@ Guest là người chưa đăng nhập. Chỉ dùng được trang công khai.
 
 - Form: email, username, password. Tài khoản mới luôn là **Creator**.
 - API: mật khẩu hash bcrypt, trả JWT. Email trùng → lỗi 409.
-- Giao diện trang này còn tiếng Anh cứng, chưa dùng `t()`.
+- Giao diện đã i18n EN/VI (nhãn, thông báo lỗi nhập liệu, toast chào mừng); lỗi trả về từ server được hiển thị nguyên văn.
 
 Guest không thấy Library, Editor, Dashboard, Admin.
 
@@ -121,7 +121,7 @@ Sidebar giống Dashboard. i18n EN/VI.
 
 ### 3.6. Studio Editor — `/editor/:projectId`
 
-Giao diện kiểu DAW, toàn màn hình, chữ tiếng Anh cứng (chưa i18n). Vào không có `projectId` thì tạo “Untitled Project”.
+Giao diện kiểu DAW, toàn màn hình, đã i18n EN/VI (menu, transport, LCD, Browser, Mixer/Effects/MIDI, modal, toast, panel cộng tác). Tên track, sample và clip do người dùng đặt nên không dịch. Vào không có `projectId` thì tạo “Untitled Project”.
 
 **Thanh menu**
 
@@ -177,7 +177,7 @@ Offline: panel cộng tác không hiện.
 
 ## 4. Admin
 
-Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs**, **Settings**, Profile, Log Out. Phần lớn chữ trên các tab này là tiếng Anh. Settings đã EN/VI.
+Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs**, **Settings**, Profile, Log Out. Tất cả tab (Overview, Users, Reports, Logs, Settings) đã EN/VI. Nội dung từng dòng System Logs và tiêu đề cột CSV giữ tiếng Anh vì là dữ liệu audit.
 
 ### 4.1. Overview — `/admin`
 
@@ -227,7 +227,7 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 
 - **SidebarLayout:** logo, menu theo role, header giữa là tên trang, avatar, logout.
 - **Route guard:** `RequireAuth`, `RequireRole`, `RedirectIfAuthed`.
-- **i18n** (`lib/i18n.ts`): EN/VI cho Landing, Login, nav, Settings, Profile, một phần Library. Chưa phủ Sign Up, Editor, phần lớn Admin, Home/Projects.
+- **i18n** (`lib/i18n.ts`): EN/VI cho Landing, Login, Sign Up, nav, Home, My Projects, Library, Editor, Admin, Settings, Profile. Hàm `tf()` thay `{biến}`, `timeAgo(iso, locale)` cho thời gian tương đối.
 - **Loading:** logo + “Loading MusicLab…” khi chưa khôi phục session.
 - **Favicon và logo:** `frontend/public/logo-musiclab.png`.
 
