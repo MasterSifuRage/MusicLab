@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-12-01 (nhánh `feature/backlog` — editor theo vibe BandLab Studio, theme mặc định tối kể cả trang chủ; trước đó 2026-11-30 làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-12-01 (nhánh `feature/backlog` — mục 6.2 khung dưới Nguồn/Hiệu ứng/MIDI theo ảnh BandLab Studio; trước đó editor theo vibe BandLab, theme mặc định tối; 2026-11-30 làm mới toàn bộ UI/UX (hệ thống token, giao diện sáng/tối, Home/Projects mới); thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -307,6 +307,7 @@ cd backend && npm run db:migrate
 | 🟢 Thấp | Quên mật khẩu / 2FA | ❌ | Auth nâng cao |
 | 🟢 Thấp | Compressor / thêm FX | ❌ | Chuyển lên 🔴 Cao, xem **E6** ở mục 6.1 |
 | 🔴 Cao | Roadmap Editor thu/sửa âm thanh (E1–E7, M1–M8, L1–L4) | ❌ | Đặc tả chi tiết ở mục **6.1** |
+| 🔴 Cao | Khung dưới Nguồn / Hiệu ứng / MIDI (kiểu BandLab) | ❌ | Đặc tả ở mục **6.2**. Lát đầu đã chốt: bấm clip mở khung có sẵn |
 | 🟢 Thấp | Conflict OT/CRDT cho collab | ❌ | Hiện last-write-wins |
 
 ---
@@ -496,6 +497,82 @@ cd backend && npm run db:migrate
 - **L2 Khử ồn, de-esser:** khử ồn thật cần mô hình/thuật toán nặng (RNNoise WASM); de-esser là compressor theo dải tần (dựa trên E6 + bộ lọc). Chỉ làm khi E6 xong.
 - **L3 Humanize MIDI, SMF Type 1:** humanize = dịch ngẫu nhiên `start` và `velocity` trong biên độ cho phép, có hạt giống (seed) để lặp lại được; SMF Type 1 = mỗi track một `Track` MIDI trong tệp (`@tonejs/midi` đã dùng cho import/export một clip).
 - **L4 Lịch sử phiên bản, comment, OT/CRDT:** lưu snapshot `state` theo version (bảng mới `project_versions`), xem và khôi phục; comment gắn mốc `beat` + `trackId`; đồng bộ nhiều người sửa cùng lúc cần OT/CRDT thay cho "ghi đè theo version cuối" hiện tại — nên làm sau khi mô hình dữ liệu (E/M ở trên) ổn định để không phải viết lại.
+
+---
+
+### 6.2. Khung dưới Studio — Nguồn, Hiệu ứng, trình chỉnh MIDI
+
+> Đối chiếu ảnh BandLab Studio (trang studio cần đăng nhập, nên danh sách này lấy từ ảnh giao diện Nguồn / Hiệu ứng / Trình chỉnh MIDI, không lấy token màu bằng công cụ đo). MusicLab đã có khung dưới với ba tab Mixer, Effects, MIDI. Bấm một clip **chỉ chọn clip**, chưa đổi tab. Mục này là việc của lần hoàn thiện kế tiếp. Khi xong một hạng mục, chuyển sang mục 4.5 hoặc 4.6.
+
+#### Đã chốt làm trước (chưa cần máy trống mới)
+
+Bấm một lần vào clip trên timeline thì chọn clip đó và chuyển khung dưới sang đúng nội dung. Kéo clip vẫn để di chuyển, kéo mép vẫn để đổi độ dài. Bấm tên track hoặc chỗ trống trên lane giữ như hiện tại.
+
+- Clip **audio** mở phần điều khiển track đang có: volume, pan, EQ (nút bật), reverb, delay.
+- Clip **MIDI hoặc drum** mở Piano Roll đang có (`PianoRoll.tsx`), đúng clip vừa bấm.
+- Chưa làm ở lát này: AutoPitch, chọn micro, nút giám sát, lưới pad 808, bàn phím ảo, chuỗi thẻ FX.
+
+#### Nguồn — những gì ảnh có và editor chưa có
+
+Khung nguồn đổi theo loại track. Thanh tab dưới cùng giống ảnh: **Nguồn**, **Hiệu ứng**, và lối vào trình chỉnh (MIDI hoặc phím). Tiêu đề khung là tên track, có nút đóng (thu nhỏ khung, không xóa track).
+
+**Track drum** (ảnh máy đánh trống):
+
+- Chọn bộ trống (trước/sau). Bộ đầu tiên là một kit đơn giản kiểu 808, map vào tiếng drum engine đang có.
+- Hai công cụ: chọn và bút. Phím `V` về công cụ chọn.
+- Độ phân giải lưới: 1 thanh (16 bước), sau này 1/8 và 1/16.
+- **Swing** 0–100%, đẩy các bước lẻ muộn hơn.
+- **Nghe mẫu**: bấm một hàng trống thì nghe tiếng đó.
+- Lưới step: mỗi hàng một tiếng (Một, B, C…), nút thêm hàng. Bấm ô để bật/tắt nốt trong clip MIDI của vùng đang chọn.
+- Cùng dữ liệu với Piano Roll: một ô step là một nốt trong `Clip.notes`. Trùng với **M8** ở mục 6.1; làm một lần, dùng chung.
+
+**Track synth** (ảnh dây bass và Studio Grand):
+
+- Chọn tiếng (ít nhất hai preset: bass và piano). Chỉ đổi âm sắc oscillator/synth hiện có, chưa cần thư viện sample.
+- Hai chế độ: **Bàn phím** (mỗi phím một nốt) và **Phím thông minh** (một phím ra một hợp âm trong thang).
+- Octave −/+, nút **Duy trì** (sustain: nhả phím mà nốt còn kêu đến khi bấm lại).
+- Khóa thang: nốt gốc + trưởng/thứ. Phím ngoài thang không kêu ở chế độ thông minh.
+- **Hợp âm thông minh** và nút lan rộng (đảo hợp âm rộng hơn một quãng tám).
+- **Arpeggiator**: bật/tắt và một núm tốc độ (chia theo nhịp, ví dụ 1/8 và 1/16).
+- Bàn phím vẽ trên màn hình, có nhãn phím máy (`A S D…`). Chơi được khi đang phát, và ghi vào clip nếu track đang Arm. Phần ghi nốt trùng **M8**.
+
+#### Hiệu ứng — chuỗi thẻ, không chỉ ba nút
+
+Hiện EQ là một nút bật (peaking +4 dB tại 1.2 kHz), reverb và delay là một slider wet. Ảnh BandLab là một **dãy thẻ cuộn ngang**, mỗi thẻ một hiệu ứng, cột phải giữ volume, pan và reverb.
+
+Mỗi thẻ có nút bật/tắt và nút gỡ. Phía trái dãy có tên preset của track, nút lưu preset, và một mix chung (0–100%). Preset lưu trong state dự án, chưa cần kho preset dùng chung.
+
+Thứ tự thẻ làm trong lần này, bám ảnh và những gì 6.1 đã hẹn:
+
+| Thẻ | Núm trên ảnh | Việc cần làm | Đã có |
+|-----|----------------|--------------|--------|
+| EQ 3 băng | Thấp, Giữa, Cao, tần số giữa | Ba biquad (low shelf, peaking, high shelf), núm dB và tần số giữa | Chỉ một nút EQ cố định |
+| Compressor | Tấn công, phát hành, ngưỡng, tỷ lệ, đầu gối | `DynamicsCompressorNode`. Trùng **E6** | Chưa có trên track |
+| Cổng chống nhiễu | Ngưỡng, tấn công, phát hành, đường ngưỡng | Gate trước compressor. Trùng **E6** | Chưa có |
+| De-esser | Ngưỡng, tần số | Compressor chỉ trên dải tần đã chọn. Trùng **L2**, làm sau EQ và compressor | Chưa có |
+| Reverb | Cột phải, không phải thẻ giữa | Giữ slider wet hiện có, đưa vào cột phải của tab | Đã có |
+| Delay | Không thấy trên ảnh này | Giữ slider wet, thêm một thẻ nếu còn chỗ | Đã có |
+
+Volume và pan nằm ở cột phải, dùng đúng giá trị track hiện có. Nghe thử và xuất file (máy và server) phải ra cùng một chuỗi. Thứ tự: cổng → EQ → compressor → de-esser → delay → reverb send.
+
+#### Trình chỉnh MIDI — thanh công cụ bên trái piano roll
+
+Piano Roll đã vẽ, kéo, xóa nốt, có velocity lane, quantize và import/export `.mid`. Ảnh thêm một **cột công cụ** bên trái lưới:
+
+- Công cụ bút và công cụ chọn. `V` về công cụ chọn.
+- Ô **vận tốc** của nốt đang chọn (1–127), sửa được. Lane velocity phía dưới vẫn giữ.
+- **Ngẫu nhiên**: xáo nhẹ vị trí và vận tốc của nốt đang chọn.
+- **Legato**: kéo dài nốt đến sát nốt sau trong cùng clip.
+- **Humanize** kèm núm lượng. Trùng **L3**: dịch `start` và `velocity` trong biên độ, có seed để làm lại được.
+- Grid (ảnh đang để 1/16). Dùng `quantizeNotes` đã có.
+- **Chuyển vị** +1, −1, +12, −12 bán cung, kẹp trong 0–127.
+- **Xem thông minh**: chỉ tô các hàng nốt thuộc thang đã chọn ở phần Nguồn. Không xóa nốt ngoài thang.
+
+Bấm clip MIDI hoặc drum thì mở đúng khung này và cuộn tới vùng clip. Nốt mới vẽ bằng bút nằm trong clip đó.
+
+#### Ngoài phạm vi lần này
+
+AutoPitch, chọn thiết bị micro, nút giám sát đầu vào, và thư viện sample kiểu "SOFAYGO" không nằm trong 6.2. Ảnh có các control đó; chúng cần đường thu và catalog riêng, làm sau khi Nguồn và chuỗi FX ở trên chạy được.
 
 ---
 
