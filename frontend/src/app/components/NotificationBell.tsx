@@ -102,25 +102,25 @@ export function NotificationBell() {
       <button
         onClick={toggle}
         aria-label={t(locale, "notif.title")}
-        className="relative p-1 text-[#888888] hover:text-white transition-none hover:bg-[#333333] rounded-[2px]"
+        className="relative w-9 h-9 flex items-center justify-center text-ml-fg-muted hover:text-ml-fg-strong transition-colors hover:bg-ml-hover rounded-full"
       >
         <Bell className="w-4 h-4" />
-        {showDot && <span className="absolute top-[2px] right-[2px] w-1.5 h-1.5 bg-[#e11d48] rounded-full border border-[#252526]" />}
+        {showDot && <span className="absolute top-[2px] right-[2px] w-1.5 h-1.5 bg-ml-danger rounded-full border border-ml-surface" />}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-72 bg-[#252526] border border-[#3e3e42] rounded-xl shadow-2xl py-1 z-50 overflow-hidden text-[11px]">
-          <div className="px-3 py-2 border-b border-[#3e3e42] flex justify-between items-center bg-[#1e1e1e]">
-            <span className="text-[#eeeeee] font-medium">
+        <div className="absolute right-0 top-full mt-2 w-72 bg-ml-surface border border-ml-line rounded-2xl shadow-ml-pop py-1 z-50 overflow-hidden text-[11px]">
+          <div className="px-3 py-2 border-b border-ml-line flex justify-between items-center bg-ml-canvas">
+            <span className="text-ml-fg-strong font-medium">
               {t(locale, "notif.title")}
               {!live && (
-                <span className="ml-2 text-[9px] uppercase tracking-wider text-[#f59e0b] border border-[#f59e0b]/40 rounded px-1 py-0.5">
+                <span className="ml-2 text-[9px] text-ml-warn-text border border-ml-warn/40 rounded px-1 py-0.5">
                   {t(locale, "common.sampleData")}
                 </span>
               )}
             </span>
             {live && unread > 0 && (
-              <button onClick={markAll} className="text-[10px] text-[#0ea5e9] hover:underline">
+              <button onClick={markAll} className="text-[10px] text-ml-accent-text hover:underline">
                 {t(locale, "notif.markAll")}
               </button>
             )}
@@ -128,27 +128,27 @@ export function NotificationBell() {
 
           <div className="max-h-64 overflow-y-auto no-scrollbar">
             {live && items.length === 0 && (
-              <p className="px-3 py-6 text-center text-[#666666]">{t(locale, "notif.empty")}</p>
+              <p className="px-3 py-6 text-center text-ml-fg-subtle">{t(locale, "notif.empty")}</p>
             )}
             {live &&
               items.map((n) => (
                 <div
                   key={n.id}
                   onClick={() => openItem(n)}
-                  className={`px-3 py-2 border-b border-[#3e3e42] hover:bg-[#2a2a2d] transition-colors cursor-pointer ${n.read ? "" : "bg-[#333333]/30"}`}
+                  className={`px-3 py-2 border-b border-ml-line hover:bg-ml-hover transition-colors cursor-pointer ${n.read ? "" : "bg-ml-raised/30"}`}
                 >
                   <div className="flex items-start gap-1.5">
-                    {!n.read && <div className="w-1.5 h-1.5 mt-1 rounded-full bg-[#0ea5e9] shrink-0" />}
-                    <p className="text-[#eeeeee]">{notificationText(locale, n)}</p>
+                    {!n.read && <div className="w-1.5 h-1.5 mt-1 rounded-full bg-ml-accent shrink-0" />}
+                    <p className="text-ml-fg-strong">{notificationText(locale, n)}</p>
                   </div>
-                  <p className={`text-[10px] text-[#888888] mt-0.5 ${n.read ? "" : "ml-3"}`}>{timeAgo(n.createdAt, locale)}</p>
+                  <p className={`text-[10px] text-ml-fg-muted mt-0.5 ${n.read ? "" : "ml-3"}`}>{timeAgo(n.createdAt, locale)}</p>
                 </div>
               ))}
             {!live &&
               SAMPLE_ITEMS.map((s) => (
-                <div key={s.id} className={`px-3 py-2 border-b border-[#3e3e42] ${s.unread ? "bg-[#333333]/30" : ""}`}>
-                  <p className="text-[#eeeeee]">{s.text}</p>
-                  <p className="text-[10px] text-[#888888] mt-0.5">{s.when}</p>
+                <div key={s.id} className={`px-3 py-2 border-b border-ml-line ${s.unread ? "bg-ml-raised/30" : ""}`}>
+                  <p className="text-ml-fg-strong">{s.text}</p>
+                  <p className="text-[10px] text-ml-fg-muted mt-0.5">{s.when}</p>
                 </div>
               ))}
           </div>

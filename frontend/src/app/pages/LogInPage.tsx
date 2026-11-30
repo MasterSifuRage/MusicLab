@@ -57,18 +57,18 @@ export function LogInPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#1e1e1e] font-sans flex items-center justify-center p-4">
+    <div className="min-h-screen bg-ml-canvas font-sans flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-[#252526] border border-[#3e3e42] rounded-2xl p-8 shadow-2xl text-[13px]">
+        <div className="bg-ml-surface border border-ml-line rounded-2xl p-8 shadow-2xl text-[13px]">
           <Link to="/" className="flex items-center justify-center mb-8">
             <MusicLabBrand />
           </Link>
 
-          <h2 className="text-xl text-[#eeeeee] text-center mb-6 uppercase tracking-wide">{t(locale, "auth.welcome")}</h2>
+          <h2 className="text-xl text-ml-fg-strong text-center mb-6">{t(locale, "auth.welcome")}</h2>
 
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="emailOrUsername" className="block text-[#888888] mb-1.5 uppercase tracking-wide text-[10px]">
+              <label htmlFor="emailOrUsername" className="block text-ml-fg-muted mb-1.5 text-[10px]">
                 {t(locale, "auth.emailOrUsername")}
               </label>
               <input
@@ -77,13 +77,13 @@ export function LogInPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 autoComplete="username"
-                className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-lg px-4 py-2.5 text-[#cccccc] focus:border-[#0ea5e9] focus:outline-none transition-colors"
+                className="w-full bg-ml-canvas border border-ml-line rounded-lg px-4 py-2.5 text-ml-fg focus:border-ml-accent focus:outline-none transition-colors"
                 placeholder="creator@musiclab.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-[#888888] mb-1.5 uppercase tracking-wide text-[10px]">
+              <label htmlFor="password" className="block text-ml-fg-muted mb-1.5 text-[10px]">
                 {t(locale, "auth.password")}
               </label>
               <input
@@ -92,15 +92,15 @@ export function LogInPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-lg px-4 py-2.5 text-[#cccccc] focus:border-[#0ea5e9] focus:outline-none transition-colors"
+                className="w-full bg-ml-canvas border border-ml-line rounded-lg px-4 py-2.5 text-ml-fg focus:border-ml-accent focus:outline-none transition-colors"
                 placeholder="••••••••"
               />
             </div>
 
-            {error && <p className="text-[12px] text-[#e11d48]">{error}</p>}
+            {error && <p className="text-[12px] text-ml-danger-text">{error}</p>}
 
             <div className="flex justify-end">
-              <Link to="#" className="text-[11px] text-[#0ea5e9] hover:underline">
+              <Link to="#" className="text-[11px] text-ml-accent-text hover:underline">
                 {t(locale, "auth.forgotPassword")}
               </Link>
             </div>
@@ -108,38 +108,38 @@ export function LogInPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#0ea5e9] font-medium text-white py-3 rounded-lg hover:bg-[#0284c7] transition-colors uppercase tracking-wide mt-2 flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full bg-ml-accent font-medium text-white py-3 rounded-full hover:bg-ml-accent-hover transition-colors mt-2 flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {t(locale, "auth.login")}
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-[#3e3e42]">
-            <p className="text-center text-[10px] text-[#888888] mb-4 uppercase tracking-widest">{t(locale, "auth.demoAccounts")}</p>
+          <div className="mt-8 pt-6 border-t border-ml-line">
+            <p className="text-center text-[10px] text-ml-fg-muted mb-4">{t(locale, "auth.demoAccounts")}</p>
             <div className="flex flex-col gap-3">
               <button
                 onClick={() => handleDemo("creator")}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#1e1e1e] border border-[#3e3e42] text-[#cccccc] py-2.5 rounded-lg hover:bg-[#333333] transition-colors text-sm disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 bg-ml-canvas border border-ml-line text-ml-fg py-2.5 rounded-lg hover:bg-ml-raised transition-colors text-sm disabled:opacity-60"
               >
-                <Music className="w-4 h-4 text-[#0ea5e9]" />
+                <Music className="w-4 h-4 text-ml-accent-text" />
                 {t(locale, "auth.loginCreator")}
               </button>
               <button
                 onClick={() => handleDemo("admin")}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#1e1e1e] border border-[#3e3e42] text-[#cccccc] py-2.5 rounded-lg hover:bg-[#333333] transition-colors text-sm disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 bg-ml-canvas border border-ml-line text-ml-fg py-2.5 rounded-lg hover:bg-ml-raised transition-colors text-sm disabled:opacity-60"
               >
-                <Shield className="w-4 h-4 text-[#e11d48]" />
+                <Shield className="w-4 h-4 text-ml-danger-text" />
                 {t(locale, "auth.loginAdmin")}
               </button>
             </div>
           </div>
 
-          <p className="text-center text-[#888888] mt-6 text-[12px]">
+          <p className="text-center text-ml-fg-muted mt-6 text-[12px]">
             {t(locale, "auth.noAccount")}{" "}
-            <Link to="/signup" className="text-[#0ea5e9] hover:underline">
+            <Link to="/signup" className="text-ml-accent-text hover:underline">
               {t(locale, "auth.signup")}
             </Link>
           </p>

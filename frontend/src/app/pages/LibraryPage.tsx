@@ -130,13 +130,13 @@ export function LibraryPage() {
     <SidebarLayout
       title="MusicLab"
       sidebarLinks={sidebarLinks}
-      avatarColor="from-[#0ea5e9] to-[#059669]"
-      headerCenter={<h1 className="text-[14px] text-[#eeeeee] font-medium tracking-wide">Library</h1>}
+      avatarColor="from-ml-accent to-ml-ok"
+      headerCenter={<h1 className="text-[16px] text-ml-fg-strong font-bold tracking-tight">Library</h1>}
       headerActions={
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowUpload(true)}
-            className="flex items-center gap-1.5 bg-[#333333] border border-[#3e3e42] text-[#eeeeee] px-3 py-1 rounded-[2px] hover:bg-[#444444] transition-none text-[11px] font-medium"
+            className="flex items-center gap-1.5 bg-ml-accent text-white px-4 h-9 rounded-full hover:bg-ml-accent-hover transition-colors text-[13px] font-semibold"
           >
             <Upload className="w-3.5 h-3.5" />
             Upload
@@ -144,80 +144,80 @@ export function LibraryPage() {
         </div>
       }
     >
-      <div className="p-6">
+      <div className="p-8 max-w-6xl">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
-          <h1 className="text-[18px] text-[#eeeeee] font-medium">My Audio Assets</h1>
+          <h1 className="text-[28px] leading-tight text-ml-fg-strong font-bold tracking-tight">My Audio Assets</h1>
           <div className="min-w-[200px]">
-            <div className="flex justify-between text-[11px] text-[#888888] mb-1">
+            <div className="flex justify-between text-[11px] text-ml-fg-muted mb-1">
               <span>Storage</span>
               <span className="font-mono">{formatBytes(usage)} / {formatBytes(STORAGE_QUOTA_BYTES)}</span>
             </div>
-            <div className="w-56 h-1.5 bg-[#1e1e1e] border border-[#3e3e42] rounded-full overflow-hidden">
-              <div className="h-full bg-[#0ea5e9]" style={{ width: `${quotaPct}%` }} />
+            <div className="w-56 h-1.5 bg-ml-canvas border border-ml-line rounded-full overflow-hidden">
+              <div className="h-full bg-ml-accent" style={{ width: `${quotaPct}%` }} />
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between mb-4">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#888888]" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ml-fg-subtle" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search audio files & samples..."
-              className="w-full bg-[#1e1e1e] text-[#cccccc] pl-9 pr-4 py-2 rounded-lg border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none transition-colors text-[13px]"
+              className="w-full bg-ml-surface text-ml-fg-strong placeholder:text-ml-fg-subtle pl-10 pr-4 h-10 rounded-full border border-ml-line focus:border-ml-accent focus:outline-none transition-colors text-[13px]"
             />
           </div>
         </div>
 
         {/* User assets table */}
-        <div className="bg-[#252526] rounded-xl border border-[#3e3e42] overflow-hidden shadow-sm mb-8">
+        <div className="bg-ml-surface rounded-2xl border border-ml-line overflow-hidden shadow-ml-card mb-8">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="border-b border-[#3e3e42] bg-[#1e1e1e]">
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">File Name</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Duration</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Size</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Format</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-28">Actions</th>
+              <tr className="border-b border-ml-line bg-ml-canvas">
+                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">File Name</th>
+                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Duration</th>
+                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Size</th>
+                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Format</th>
+                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px] w-28">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredAssets.map((asset) => (
-                <tr key={asset.id} className="border-b border-[#3e3e42]/50 hover:bg-[#2a2a2d] transition-colors">
+                <tr key={asset.id} className="border-b border-ml-line/50 hover:bg-ml-hover transition-colors">
                   <td className="px-4 py-2">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => previewAsset(asset)}
                         className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors flex-shrink-0 shadow-sm ${
-                          playingId === asset.id ? "bg-[#0ea5e9]/20 border border-[#0ea5e9] text-[#0ea5e9]" : "bg-[#333333] border border-[#3e3e42] hover:bg-[#444444] text-[#eeeeee]"
+                          playingId === asset.id ? "bg-ml-accent/20 border border-ml-accent text-ml-accent-text" : "bg-ml-raised border border-ml-line hover:bg-ml-raised-hover text-ml-fg-strong"
                         }`}
                       >
                         {playingId === asset.id ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-0.5" />}
                       </button>
-                      <span className={`text-[#eeeeee] font-mono tracking-tight ${playingId === asset.id ? "text-[#0ea5e9]" : ""}`}>{asset.name}</span>
+                      <span className={`text-ml-fg-strong font-semibold ${playingId === asset.id ? "text-ml-accent-text" : ""}`}>{asset.name}</span>
                       {asset.missing && (
                         <span
                           title={t(locale, "library.fileMissing")}
-                          className="text-[9px] uppercase tracking-wider text-[#e11d48] border border-[#e11d48]/40 bg-[#e11d48]/10 rounded px-1.5 py-0.5"
+                          className="text-[9px] text-ml-danger-text border border-ml-danger/40 bg-ml-danger/10 rounded px-1.5 py-0.5"
                         >
                           {t(locale, "library.missingBadge")}
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-[#cccccc] font-mono">{formatDuration(asset.duration)}</td>
-                  <td className="px-6 py-4 text-[#cccccc] font-mono">{formatBytes(asset.size)}</td>
+                  <td className="px-6 py-4 text-ml-fg font-mono">{formatDuration(asset.duration)}</td>
+                  <td className="px-6 py-4 text-ml-fg font-mono">{formatBytes(asset.size)}</td>
                   <td className="px-6 py-4">
-                    <span className="inline-block px-2 py-1 bg-[#1e1e1e] border border-[#3e3e42] text-[#888888] text-[10px] rounded-md font-mono uppercase">{asset.format}</span>
+                    <span className="inline-block px-2 py-1 bg-ml-canvas border border-ml-line text-ml-fg-muted text-[10px] rounded-md font-mono">{asset.format}</span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
-                      <button onClick={() => handleDownload(asset)} className="text-[#888888] hover:text-[#0ea5e9] transition-colors p-1.5 rounded-md hover:bg-[#0ea5e9]/10" title="Download">
+                      <button onClick={() => handleDownload(asset)} className="text-ml-fg-muted hover:text-ml-accent-text transition-colors p-1.5 rounded-md hover:bg-ml-accent/10" title="Download">
                         <Download className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDelete(asset)} className="text-[#888888] hover:text-[#e11d48] transition-colors p-1.5 rounded-md hover:bg-[#e11d48]/10" title="Delete">
+                      <button onClick={() => handleDelete(asset)} className="text-ml-fg-muted hover:text-ml-danger-text transition-colors p-1.5 rounded-md hover:bg-ml-danger/10" title="Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -225,11 +225,11 @@ export function LibraryPage() {
                 </tr>
               ))}
               {loading && (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-[#888888]"><Loader2 className="w-5 h-5 animate-spin inline" /></td></tr>
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-ml-fg-muted"><Loader2 className="w-5 h-5 animate-spin inline" /></td></tr>
               )}
               {!loading && filteredAssets.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-[#888888]">
+                  <td colSpan={5} className="px-6 py-10 text-center text-ml-fg-muted">
                     {searchQuery ? `No files matching "${searchQuery}"` : "No uploads yet. Click Upload to add your own samples."}
                   </td>
                 </tr>
@@ -239,27 +239,27 @@ export function LibraryPage() {
         </div>
 
         {/* Built-in sample library */}
-        <h2 className="text-[12px] text-[#888888] mb-4 font-medium uppercase tracking-wider">Built-in Sample Library</h2>
+        <h2 className="text-[17px] text-ml-fg-strong mb-4 font-bold tracking-tight">Built-in Sample Library</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filteredSamples.map((sample) => (
-            <div key={sample.id} className="flex items-center gap-3 bg-[#252526] p-3 rounded-xl border border-[#3e3e42] hover:border-[#0ea5e9]/40 transition-colors shadow-sm">
+            <div key={sample.id} className="flex items-center gap-3 bg-ml-surface p-3 rounded-2xl border border-ml-line hover:border-ml-accent/40 transition-colors shadow-ml-card">
               <button
                 onClick={() => previewSample(sample.id)}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0 ${
-                  playingId === sample.id ? "bg-[#0ea5e9]/20 border border-[#0ea5e9] text-[#0ea5e9]" : "bg-[#333333] border border-[#3e3e42] hover:bg-[#444444] text-[#eeeeee]"
+                  playingId === sample.id ? "bg-ml-accent/20 border border-ml-accent text-ml-accent-text" : "bg-ml-raised border border-ml-line hover:bg-ml-raised-hover text-ml-fg-strong"
                 }`}
               >
                 {playingId === sample.id ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
               </button>
               <div className="flex-1 min-w-0">
-                <div className="text-[13px] text-[#eeeeee] truncate font-medium">{sample.name}</div>
-                <div className="text-[11px] text-[#888888] flex gap-2">
+                <div className="text-[13px] text-ml-fg-strong truncate font-medium">{sample.name}</div>
+                <div className="text-[11px] text-ml-fg-muted flex gap-2">
                   <span>{sample.category}</span>
                   {sample.bpm && <span>{sample.bpm} BPM</span>}
                   <span>{sample.key}</span>
                 </div>
               </div>
-              <Music2 className="w-4 h-4 text-[#666666] flex-shrink-0" />
+              <Music2 className="w-4 h-4 text-ml-fg-subtle flex-shrink-0" />
             </div>
           ))}
         </div>
@@ -275,11 +275,11 @@ export function LibraryPage() {
       />
 
       {showUpload && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-[#252526] border border-[#3e3e42] rounded-xl p-6 w-full max-w-sm shadow-2xl text-[12px]">
-            <div className="flex justify-between items-center mb-4 border-b border-[#3e3e42] pb-3">
-              <h3 className="text-[15px] text-[#eeeeee] font-medium">Upload Audio Asset</h3>
-              <button onClick={() => setShowUpload(false)} className="text-[#888888] hover:text-white transition-colors">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ml-scrim backdrop-blur-sm">
+          <div className="bg-ml-surface border border-ml-line rounded-2xl p-6 w-full max-w-sm shadow-ml-pop text-[12px]">
+            <div className="flex justify-between items-center mb-4 border-b border-ml-line pb-3">
+              <h3 className="text-[15px] text-ml-fg-strong font-medium">Upload Audio Asset</h3>
+              <button onClick={() => setShowUpload(false)} className="text-ml-fg-muted hover:text-ml-fg-strong transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -291,19 +291,19 @@ export function LibraryPage() {
                 e.preventDefault();
                 handleFiles(e.dataTransfer.files);
               }}
-              className="border border-dashed border-[#3e3e42] rounded-xl p-8 text-center mb-5 hover:border-[#0ea5e9] transition-colors bg-[#1e1e1e] cursor-pointer"
+              className="border border-dashed border-ml-line rounded-2xl p-8 text-center mb-5 hover:border-ml-accent transition-colors bg-ml-canvas cursor-pointer"
             >
               {uploading ? (
-                <Loader2 className="w-8 h-8 text-[#0ea5e9] mx-auto mb-3 animate-spin" />
+                <Loader2 className="w-8 h-8 text-ml-accent-text mx-auto mb-3 animate-spin" />
               ) : (
-                <Upload className="w-8 h-8 text-[#888888] mx-auto mb-3" />
+                <Upload className="w-8 h-8 text-ml-fg-muted mx-auto mb-3" />
               )}
-              <p className="text-[#eeeeee] font-medium mb-1">{uploading ? "Uploading…" : "Click to browse or drag and drop"}</p>
-              <p className="text-[10px] text-[#666666]">WAV, MP3, FLAC, OGG up to ~50MB</p>
+              <p className="text-ml-fg-strong font-medium mb-1">{uploading ? "Uploading…" : "Click to browse or drag and drop"}</p>
+              <p className="text-[10px] text-ml-fg-subtle">WAV, MP3, FLAC, OGG up to ~50MB</p>
             </div>
 
             <div className="flex justify-end gap-2">
-              <button onClick={() => setShowUpload(false)} className="px-4 py-2 text-[#888888] hover:text-white transition-colors font-medium hover:bg-[#333333] rounded-lg">
+              <button onClick={() => setShowUpload(false)} className="px-4 py-2 text-ml-fg-muted hover:text-ml-fg-strong transition-colors font-medium hover:bg-ml-raised rounded-lg">
                 Close
               </button>
             </div>

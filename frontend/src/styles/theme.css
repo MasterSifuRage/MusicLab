@@ -1,81 +1,153 @@
-@custom-variant dark (&:is(.dark *));
+﻿@custom-variant dark (&:is([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  --font-size: 16px;
-  --background: #0a0a0f;
-  --foreground: #ffffff;
-  --card: #1a1a2e;
-  --card-foreground: #ffffff;
-  --popover: #1a1a2e;
-  --popover-foreground: #ffffff;
-  --primary: #ef4444;
-  --primary-foreground: #ffffff;
-  --secondary: #0f3460;
-  --secondary-foreground: #ffffff;
-  --muted: #16213e;
-  --muted-foreground: #9ca3af;
-  --accent: #fbbf24;
-  --accent-foreground: #000000;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.1);
-  --input: transparent;
-  --input-background: #16213e;
-  --switch-background: #16213e;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --ring: #fbbf24;
-  --chart-1: #ef4444;
-  --chart-2: #3b82f6;
-  --chart-3: #fbbf24;
-  --chart-4: #10b981;
-  --chart-5: #8b5cf6;
-  --radius: 0.5rem;
-  --sidebar: #0f1419;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ef4444;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #16213e;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #fbbf24;
+/*
+ * MusicLab design tokens.
+ *
+ * The palette is taken from the logo: a deep navy field (#101622) with a cyan-to-mint gradient.
+ * Neutrals are tinted toward that navy so surfaces feel related to the brand instead of plain grey.
+ *
+ *   --ml-*            semantic tokens, switched per theme (light default, dark via data-theme="dark")
+ *   Tailwind classes  bg-ml-surface, text-ml-fg-muted, border-ml-line ... (see @theme below)
+ *
+ * The editor always renders dark (it wraps itself in data-theme="dark"); every other screen follows
+ * the user's theme choice (see store/themeStore.ts).
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* surfaces */
+  --ml-canvas: #f1f4f8;
+  --ml-surface: #ffffff;
+  --ml-raised: #e8edf3;
+  --ml-raised-hover: #dce3ec;
+  --ml-hover: #f4f7fa;
+  --ml-selected: #e3f1f4;
+  --ml-sunken: #e6ebf1;
+  --ml-line: #e0e6ee;
+  --ml-line-strong: #cdd6e1;
+
+  /* text */
+  --ml-fg-strong: #0e1626;
+  --ml-fg: #27344a;
+  --ml-fg-muted: #5a687d;
+  --ml-fg-subtle: #8593a7;
+
+  /* brand accent: fills carry white text in both themes, accent-text is for text and icons */
+  --ml-accent: #0b8f9f;
+  --ml-accent-hover: #087583;
+  --ml-accent-text: #077482;
+  --ml-accent-soft: #dff2f5;
+  --ml-gradient: linear-gradient(135deg, #19cfe9 0%, #5fe9a0 100%);
+
+  /* status */
+  --ml-danger: #e0293f;
+  --ml-danger-hover: #bf1f33;
+  --ml-danger-text: #c71f37;
+  --ml-ok: #0e9f6e;
+  --ml-ok-hover: #0a7d56;
+  --ml-ok-text: #0a7d56;
+  --ml-warn: #d98a06;
+  --ml-warn-hover: #b87204;
+  --ml-warn-text: #9a6203;
+  --ml-purple: #7c5cf0;
+  --ml-purple-hover: #6444d8;
+  --ml-purple-text: #6444d8;
+
+  /* depth: BandLab-style hairline plus a very soft lift */
+  --ml-shadow-card: 0 0 0 1px rgba(64, 102, 128, 0.1), 0 1px 2px rgba(14, 22, 38, 0.04),
+    0 4px 12px rgba(14, 22, 38, 0.05);
+  --ml-shadow-pop: 0 0 0 1px rgba(64, 102, 128, 0.12), 0 12px 32px rgba(14, 22, 38, 0.14);
+  --ml-ring: rgba(11, 143, 159, 0.35);
+  --ml-scrim: rgba(14, 22, 38, 0.45);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ml-canvas: #0c111b;
+  --ml-surface: #131a28;
+  --ml-raised: #1c2536;
+  --ml-raised-hover: #26324a;
+  --ml-hover: #182133;
+  --ml-selected: #16303a;
+  --ml-sunken: #090d15;
+  --ml-line: #232e42;
+  --ml-line-strong: #31405a;
+
+  --ml-fg-strong: #f1f5fa;
+  --ml-fg: #cfd8e6;
+  --ml-fg-muted: #8f9bb0;
+  --ml-fg-subtle: #66738a;
+
+  --ml-accent: #0b8f9f;
+  --ml-accent-hover: #0fa3b5;
+  --ml-accent-text: #3bd5e6;
+  --ml-accent-soft: #10303a;
+  --ml-gradient: linear-gradient(135deg, #19cfe9 0%, #5fe9a0 100%);
+
+  --ml-danger: #e0293f;
+  --ml-danger-hover: #f0405a;
+  --ml-danger-text: #ff6b80;
+  --ml-ok: #0e9f6e;
+  --ml-ok-hover: #12b983;
+  --ml-ok-text: #34d399;
+  --ml-warn: #d98a06;
+  --ml-warn-hover: #f0a21b;
+  --ml-warn-text: #fbbf24;
+  --ml-purple: #7c5cf0;
+  --ml-purple-hover: #9378f5;
+  --ml-purple-text: #b3a0ff;
+
+  --ml-shadow-card: 0 0 0 1px rgba(160, 190, 230, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ml-shadow-pop: 0 0 0 1px rgba(160, 190, 230, 0.14), 0 16px 40px rgba(0, 0, 0, 0.5);
+  --ml-ring: rgba(59, 213, 230, 0.4);
+  --ml-scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* shadcn/ui variables (components in app/components/ui) follow the same tokens */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --font-size: 16px;
+  --background: var(--ml-canvas);
+  --foreground: var(--ml-fg-strong);
+  --card: var(--ml-surface);
+  --card-foreground: var(--ml-fg-strong);
+  --popover: var(--ml-surface);
+  --popover-foreground: var(--ml-fg-strong);
+  --primary: var(--ml-fg-strong);
+  --primary-foreground: var(--ml-surface);
+  --secondary: var(--ml-raised);
+  --secondary-foreground: var(--ml-fg-strong);
+  --muted: var(--ml-raised);
+  --muted-foreground: var(--ml-fg-muted);
+  --accent: var(--ml-accent-soft);
+  --accent-foreground: var(--ml-accent-text);
+  --destructive: var(--ml-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--ml-line);
+  --input: var(--ml-line-strong);
+  --input-background: var(--ml-raised);
+  --switch-background: var(--ml-line-strong);
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --ring: var(--ml-accent);
+  --chart-1: var(--ml-accent);
+  --chart-2: var(--ml-purple);
+  --chart-3: var(--ml-warn);
+  --chart-4: var(--ml-ok);
+  --chart-5: var(--ml-danger);
+  --radius: 0.75rem;
+  --sidebar: var(--ml-surface);
+  --sidebar-foreground: var(--ml-fg);
+  --sidebar-primary: var(--ml-accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--ml-accent-soft);
+  --sidebar-accent-foreground: var(--ml-accent-text);
+  --sidebar-border: var(--ml-line);
+  --sidebar-ring: var(--ml-accent);
 }
 
 @theme inline {
@@ -117,6 +189,41 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* MusicLab semantic tokens -> bg-ml-surface, text-ml-fg-muted, border-ml-line, ... */
+  --color-ml-canvas: var(--ml-canvas);
+  --color-ml-surface: var(--ml-surface);
+  --color-ml-raised: var(--ml-raised);
+  --color-ml-raised-hover: var(--ml-raised-hover);
+  --color-ml-hover: var(--ml-hover);
+  --color-ml-selected: var(--ml-selected);
+  --color-ml-sunken: var(--ml-sunken);
+  --color-ml-line: var(--ml-line);
+  --color-ml-line-strong: var(--ml-line-strong);
+  --color-ml-fg-strong: var(--ml-fg-strong);
+  --color-ml-fg: var(--ml-fg);
+  --color-ml-fg-muted: var(--ml-fg-muted);
+  --color-ml-fg-subtle: var(--ml-fg-subtle);
+  --color-ml-accent: var(--ml-accent);
+  --color-ml-accent-hover: var(--ml-accent-hover);
+  --color-ml-accent-text: var(--ml-accent-text);
+  --color-ml-accent-soft: var(--ml-accent-soft);
+  --color-ml-danger: var(--ml-danger);
+  --color-ml-danger-hover: var(--ml-danger-hover);
+  --color-ml-danger-text: var(--ml-danger-text);
+  --color-ml-ok: var(--ml-ok);
+  --color-ml-ok-hover: var(--ml-ok-hover);
+  --color-ml-ok-text: var(--ml-ok-text);
+  --color-ml-warn: var(--ml-warn);
+  --color-ml-warn-hover: var(--ml-warn-hover);
+  --color-ml-warn-text: var(--ml-warn-text);
+  --color-ml-purple: var(--ml-purple);
+  --color-ml-purple-hover: var(--ml-purple-hover);
+  --color-ml-purple-text: var(--ml-purple-text);
+  --color-ml-scrim: var(--ml-scrim);
+
+  --shadow-ml-card: var(--ml-shadow-card);
+  --shadow-ml-pop: var(--ml-shadow-pop);
 }
 
 @layer base {
@@ -125,7 +232,23 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    letter-spacing: -0.005em;
+  }
+
+  /* One consistent, visible keyboard focus ring across the app */
+  :focus-visible {
+    outline: 2px solid var(--ml-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   /**
@@ -178,4 +301,22 @@
     font-weight: var(--font-weight-normal);
     line-height: 1.5;
   }
+}
+
+/* Brand gradient helpers (the logo's cyan-to-mint), for the few places that should glow */
+.ml-gradient-bg {
+  background-image: var(--ml-gradient);
+}
+
+.ml-gradient-text {
+  background-image: var(--ml-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Thin, theme-aware scrollbars (the default chunky ones clash with the soft surfaces) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ml-line-strong) transparent;
 }

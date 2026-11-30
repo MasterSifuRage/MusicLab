@@ -4,7 +4,7 @@
 **Phạm vi:** Những gì đang có trong mã nguồn nhánh `deploy` (giao diện, quyền từng actor, luồng dùng).  
 **Không phải** bản kế hoạch tuần (`kế hoạch báo cáo.md`) hay báo cáo tiến độ tuần 1–2 (`báo cáo.md`).
 
-Giao diện chung: nền tối (`#1e1e1e` / `#252526`), accent xanh `#0ea5e9`, logo `MusicLabLogo`, toast góc dưới phải.
+Giao diện chung: có **hai theme sáng/tối** (mặc định sáng, đổi bằng nút trên header hoặc menu avatar, nhớ theo trình duyệt). Màu lấy từ logo — navy `#101622` và accent cyan/teal; font Plus Jakarta Sans. Editor luôn dùng theme tối. Nút dạng pill, thẻ bo tròn, bóng mềm; toast góc dưới phải theo theme.
 
 Hệ thống chạy hai chế độ:
 
@@ -227,7 +227,10 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 
 ## 5. Giao diện dùng chung
 
-- **SidebarLayout:** logo, menu theo role, header giữa là tên trang, avatar, logout.
+- **SidebarLayout:** logo, menu theo role (mục đang chọn tô nền accent nhạt), header giữa là tên trang, nút đổi theme, avatar. Menu avatar hiện tên + email, Profile, đổi giao diện sáng/tối, Log Out.
+- **Theme sáng/tối:** token màu ngữ nghĩa trong `styles/theme.css`; trạng thái ở `store/themeStore.ts`.
+- **Home Creator:** lời chào, thẻ “Tiếp tục từ chỗ bạn dừng” mở dự án sửa gần nhất, 3 dự án gần đây, Trending (dữ liệu mẫu).
+- **My Projects:** ô tìm kiếm theo tên và chuyển sắp xếp “Sửa gần nhất / Tên”.
 - **Route guard:** `RequireAuth`, `RequireRole`, `RedirectIfAuthed`.
 - **i18n** (`lib/i18n.ts`): EN/VI cho Landing, Login, Sign Up, nav, Home, My Projects, Library, Editor, Admin, Settings, Profile. Hàm `tf()` thay `{biến}`, `timeAgo(iso, locale)` cho thời gian tương đối.
 - **Loading:** logo + “Loading MusicLab…” khi chưa khôi phục session.

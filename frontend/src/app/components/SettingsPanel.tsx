@@ -28,11 +28,11 @@ function Toggle({
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={`w-11 h-6 rounded-full transition-colors relative border shrink-0 ${
-        on ? "bg-[#0ea5e9]/25 border-[#0ea5e9]" : "bg-[#1e1e1e] border-[#3e3e42]"
+        on ? "bg-ml-accent/25 border-ml-accent" : "bg-ml-canvas border-ml-line"
       } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
       <div
-        className={`absolute top-[3px] left-[3px] bg-[#eeeeee] w-4 h-4 rounded-full transition-transform ${
+        className={`absolute top-[3px] left-[3px] bg-ml-fg-strong w-4 h-4 rounded-full transition-transform ${
           on ? "translate-x-5" : ""
         }`}
       />
@@ -50,10 +50,10 @@ function SettingRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3 border-b border-[#3e3e42]/60 last:border-0 last:pb-0 first:pt-0">
+    <div className="flex items-center justify-between gap-6 py-3 border-b border-ml-line/60 last:border-0 last:pb-0 first:pt-0">
       <div className="min-w-0">
-        <p className="text-[#eeeeee] text-[13px] font-medium">{title}</p>
-        {description && <p className="text-[#888888] text-[12px] mt-0.5 leading-relaxed">{description}</p>}
+        <p className="text-ml-fg-strong text-[13px] font-medium">{title}</p>
+        {description && <p className="text-ml-fg-muted text-[12px] mt-0.5 leading-relaxed">{description}</p>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -72,10 +72,10 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={`bg-[#252526] rounded-xl border border-[#3e3e42] p-5 shadow-sm ${className}`}>
-      <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#3e3e42]/80">
-        <Icon className="w-4 h-4 text-[#0ea5e9]" />
-        <h2 className="text-[14px] text-[#eeeeee] font-medium">{title}</h2>
+    <div className={`bg-ml-surface rounded-2xl border border-ml-line p-5 shadow-ml-card ${className}`}>
+      <div className="flex items-center gap-2 mb-4 pb-3 border-b border-ml-line/80">
+        <Icon className="w-4 h-4 text-ml-accent-text" />
+        <h2 className="text-[14px] text-ml-fg-strong font-medium">{title}</h2>
       </div>
       {children}
     </div>
@@ -128,16 +128,16 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
       <div className="max-w-6xl mx-auto">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <h1 className="text-[20px] text-[#eeeeee] font-semibold">
+            <h1 className="text-[20px] text-ml-fg-strong font-semibold">
               {t(locale, isCreator ? "settings.title.creator" : "settings.title.admin")}
             </h1>
-            <p className="text-[#888888] text-[13px] mt-1">
+            <p className="text-ml-fg-muted text-[13px] mt-1">
               {t(locale, isCreator ? "settings.subtitle.creator" : "settings.subtitle.admin")}
             </p>
           </div>
           <button
             onClick={apply}
-            className="bg-[#0ea5e9] text-white hover:bg-[#0284c7] px-6 py-2.5 rounded-lg text-[13px] font-medium transition-colors shadow-sm shadow-[#0ea5e9]/20 shrink-0"
+            className="bg-ml-accent text-white hover:bg-ml-accent-hover px-6 py-2.5 rounded-full text-[13px] font-medium transition-colors shadow-sm shadow-ml-accent/20 shrink-0"
           >
             {t(locale, "settings.apply")}
           </button>
@@ -146,7 +146,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Language — full width on top row spanning 2 cols on lg */}
           <Card icon={Globe} title={t(locale, "settings.language")} className="lg:col-span-2">
-            <p className="text-[#888888] text-[12px] mb-4">{t(locale, "settings.language.desc")}</p>
+            <p className="text-ml-fg-muted text-[12px] mb-4">{t(locale, "settings.language.desc")}</p>
             <div className="flex flex-wrap gap-3">
               {(["en", "vi"] as Locale[]).map((lang) => (
                 <button
@@ -155,8 +155,8 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
                   onClick={() => setLang(lang)}
                   className={`min-w-[140px] flex-1 py-3 px-4 rounded-lg border text-[13px] font-medium transition-colors ${
                     locale === lang
-                      ? "bg-[#0ea5e9]/15 border-[#0ea5e9] text-[#0ea5e9]"
-                      : "border-[#3e3e42] bg-[#1e1e1e] text-[#888888] hover:bg-[#2a2a2d] hover:text-[#cccccc]"
+                      ? "bg-ml-accent/15 border-ml-accent text-ml-accent-text"
+                      : "border-ml-line bg-ml-canvas text-ml-fg-muted hover:bg-ml-hover hover:text-ml-fg"
                   }`}
                 >
                   {t(locale, lang === "en" ? "settings.lang.en" : "settings.lang.vi")}
@@ -172,7 +172,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
             >
               {/* Email delivery (SMTP) is not implemented yet, so the switch is shown but locked. */}
               <div className="flex items-center gap-3" title={t(locale, "settings.unavailable.hint")}>
-                <span className="text-[#888888] text-[11px] uppercase tracking-wider">
+                <span className="text-ml-fg-muted text-[11px]">
                   {t(locale, "settings.unavailable")}
                 </span>
                 <Toggle on={false} onChange={() => {}} disabled />
@@ -182,7 +182,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
 
           {isCreator ? (
             <Card icon={Lock} title={t(locale, "settings.privacy")}>
-              <p className="text-[#888888] text-[12px] mb-4">{t(locale, "settings.privacy.desc")}</p>
+              <p className="text-ml-fg-muted text-[12px] mb-4">{t(locale, "settings.privacy.desc")}</p>
               <div className="flex gap-3">
                 {(["public", "private"] as const).map((p) => (
                   <button
@@ -192,9 +192,9 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
                     className={`flex-1 py-2.5 rounded-lg border transition-colors text-[13px] font-medium ${
                       settings.defaultPrivacy === p
                         ? p === "public"
-                          ? "bg-[#059669]/10 border-[#059669] text-[#059669]"
-                          : "bg-[#0ea5e9]/10 border-[#0ea5e9] text-[#0ea5e9]"
-                        : "border-[#3e3e42] bg-[#1e1e1e] text-[#888888] hover:bg-[#2a2a2d]"
+                          ? "bg-ml-ok/10 border-ml-ok text-ml-ok-text"
+                          : "bg-ml-accent/10 border-ml-accent text-ml-accent-text"
+                        : "border-ml-line bg-ml-canvas text-ml-fg-muted hover:bg-ml-hover"
                     }`}
                   >
                     {t(locale, p === "public" ? "settings.public" : "settings.private")}
@@ -243,7 +243,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
                   onChange={(v) => setSettings((s) => ({ ...s, enhancedAuditTrail: v }))}
                 />
               </SettingRow>
-              <p className="text-[#666666] text-[11px] mt-3 flex items-start gap-2">
+              <p className="text-ml-fg-subtle text-[11px] mt-3 flex items-start gap-2">
                 <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 {t(locale, "settings.sessionNote")}
               </p>
@@ -253,10 +253,10 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
           {isCreator && (
             <Card icon={User} title={t(locale, "settings.account")} className="lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <p className="text-[#888888] text-[12px]">{t(locale, "settings.account.desc")}</p>
+                <p className="text-ml-fg-muted text-[12px]">{t(locale, "settings.account.desc")}</p>
                 <Link
                   to="/profile"
-                  className="inline-flex items-center justify-center gap-2 bg-[#333333] border border-[#3e3e42] text-[#eeeeee] px-5 py-2.5 rounded-lg hover:bg-[#444444] transition-colors text-[13px] font-medium shrink-0"
+                  className="inline-flex items-center justify-center gap-2 bg-ml-raised border border-ml-line text-ml-fg-strong px-5 py-2.5 rounded-lg hover:bg-ml-raised-hover transition-colors text-[13px] font-medium shrink-0"
                 >
                   <User className="w-4 h-4" />
                   {t(locale, "settings.openProfile")}
@@ -267,7 +267,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
 
           {!isCreator && (
             <Card icon={RefreshCw} title={t(locale, "nav.logs")} className="lg:col-span-2">
-              <p className="text-[#888888] text-[12px]">
+              <p className="text-ml-fg-muted text-[12px]">
                 {locale === "vi"
                   ? "Tải nhật ký và lọc báo cáo từ các tab Tổng quan / Nhật ký hệ thống."
                   : "Download logs and filter reports from the Overview / System Logs tabs."}
@@ -279,7 +279,7 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
         <div className="flex justify-end mt-6 lg:hidden">
           <button
             onClick={apply}
-            className="w-full sm:w-auto bg-[#0ea5e9] text-white hover:bg-[#0284c7] px-6 py-2.5 rounded-lg text-[13px] font-medium"
+            className="w-full sm:w-auto bg-ml-accent text-white hover:bg-ml-accent-hover px-6 py-2.5 rounded-full text-[13px] font-medium"
           >
             {t(locale, "settings.apply")}
           </button>

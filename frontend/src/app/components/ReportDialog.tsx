@@ -36,24 +36,24 @@ export function ReportDialog({ title, target, onClose }: ReportDialogProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[110] flex items-center justify-center" onClick={onClose}>
+    <div className="fixed inset-0 bg-ml-scrim z-[110] flex items-center justify-center" onClick={onClose}>
       <div
-        className="bg-[#252526] border border-[#3e3e42] rounded-[4px] shadow-2xl w-full max-w-sm overflow-hidden text-[12px] text-[#cccccc]"
+        className="bg-ml-surface border border-ml-line rounded-[4px] shadow-2xl w-full max-w-sm overflow-hidden text-[12px] text-ml-fg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-3 py-2 border-b border-[#3e3e42] bg-[#1e1e1e]">
-          <h3 className="text-white font-medium">{title}</h3>
-          <button onClick={onClose} className="text-[#888888] hover:text-white" aria-label={t(locale, "report.cancel")}>
+        <div className="flex items-center justify-between px-3 py-2 border-b border-ml-line bg-ml-canvas">
+          <h3 className="text-ml-fg-strong font-medium">{title}</h3>
+          <button onClick={onClose} className="text-ml-fg-muted hover:text-ml-fg-strong" aria-label={t(locale, "report.cancel")}>
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-4 space-y-3">
           <div>
-            <label className="text-[11px] text-[#888888] block mb-1">{t(locale, "report.reason")}</label>
+            <label className="text-[11px] text-ml-fg-muted block mb-1">{t(locale, "report.reason")}</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as ReportType)}
-              className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] px-2 py-1.5 text-[#eeeeee] focus:outline-none focus:border-[#0ea5e9]"
+              className="w-full bg-ml-canvas border border-ml-line rounded-lg px-3 py-2 text-ml-fg-strong focus:outline-none focus:border-ml-accent"
             >
               {REPORT_TYPES.map((value) => (
                 <option key={value} value={value}>
@@ -63,24 +63,24 @@ export function ReportDialog({ title, target, onClose }: ReportDialogProps) {
             </select>
           </div>
           <div>
-            <label className="text-[11px] text-[#888888] block mb-1">{t(locale, "report.details")}</label>
+            <label className="text-[11px] text-ml-fg-muted block mb-1">{t(locale, "report.details")}</label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
               rows={3}
               placeholder={t(locale, "report.detailsPlaceholder")}
-              className="w-full bg-[#1e1e1e] border border-[#3e3e42] rounded-[2px] px-2 py-1.5 text-[#eeeeee] focus:outline-none focus:border-[#0ea5e9] resize-none"
+              className="w-full bg-ml-canvas border border-ml-line rounded-lg px-3 py-2 text-ml-fg-strong focus:outline-none focus:border-ml-accent resize-none"
             />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button onClick={onClose} className="px-3 py-1.5 text-[#888888] hover:text-white hover:bg-[#333333] rounded-[2px]">
+            <button onClick={onClose} className="px-3 py-1.5 text-ml-fg-muted hover:text-ml-fg-strong hover:bg-ml-hover rounded-full">
               {t(locale, "report.cancel")}
             </button>
             <button
               onClick={submit}
               disabled={sending}
-              className="px-3 py-1.5 bg-[#e11d48] hover:bg-[#be123c] text-white font-medium rounded-[2px] disabled:opacity-60"
+              className="px-3 py-1.5 bg-ml-danger hover:bg-ml-danger-hover text-white font-medium rounded-full disabled:opacity-60"
             >
               {t(locale, "report.send")}
             </button>
