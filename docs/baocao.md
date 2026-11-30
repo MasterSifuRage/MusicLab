@@ -249,6 +249,7 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 | Feed sau Publish | Chỉ đổi Public và toast |
 | Kiểm duyệt từ report (offline) | Chỉ ghi log; chế độ API đã gỡ dự án, ban và khóa 7 ngày thật |
 | 2FA, rate limit, Helmet, S3, HTTPS template | Chưa có trong app |
+| Kiểm thử E2E trên trình duyệt | Chưa có (chỉ có unit + integration API, xem mục 8) |
 
 ---
 
@@ -259,3 +260,17 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 **Creator** quản lý dự án, upload và nghe thư viện (quota 500 MB), làm nhạc trên timeline đa track (cắt, ghép, kéo, MIDI, mixer EQ/reverb/delay), xuất WAV trên máy hoặc trên server, sửa hồ sơ, đổi ngôn ngữ. Khi có API thì mời người khác bằng email và thấy con trỏ đồng đội.
 
 **Admin** xem thống kê (tự làm mới), khóa/mở Creator, xuất danh sách user, lọc và tải log CSV, xử lý báo cáo thật (gỡ dự án và khôi phục, cảnh báo, ban, khóa 7 ngày, bỏ qua). Email thông báo vẫn chưa có (công tắc bị khóa).
+
+
+---
+
+## 8. Kiểm thử tự động
+
+Chạy bằng `npm test` trong `backend/` và `frontend/` (CI chạy cả hai trước khi build). Dùng Vitest.
+
+| Phía | Số test | Nội dung |
+|------|---------|----------|
+| **Backend** (19) | Integration trên Express thật + PostgreSQL in-memory (`@electric-sql/pglite`, không cần cài Postgres/Redis) | Đăng ký/đăng nhập, JWT, cài đặt theo tài khoản (merge, validate, cô lập); quyền dự án (owner/editor/viewer/người lạ), mời cộng tác; luồng kiểm duyệt: luật report, gỡ dự án + chặn Publish + khôi phục, cảnh báo, ban/khóa 7 ngày làm JWT cũ mất hiệu lực ngay, bỏ qua report, quyền admin, thông báo |
+| **Frontend** (31) | Unit test logic thuần | `splitClip` / `joinClip` (kể cả undo), `quantizeNotes` / `snapToGrid`, `waveformBucketCount` / `midiClipBarCount`, `timeAgo` EN/VI, cài đặt theo tài khoản (`session.ts`), EN/VI đủ khóa và trùng placeholder |
+
+Khi viết test đã phát hiện và sửa một lỗi thật: Quantize có thể đẩy nốt sát cuối clip ra ngoài clip.

@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -47,7 +47,7 @@
 | Queue | Redis + BullMQ | BullMQ worker + fallback inline khi không có Redis | ✅ |
 | Realtime | WebSocket | `/ws` — patch state, presence, cursor | ⚠️ |
 | Deploy | Nginx | `docker-compose.prod.yml`, Vercel, Railway guide | ⚠️ Chưa có HTTPS Certbot template |
-| CI | — | GitHub Actions build frontend + backend | ⚠️ Chưa có unit test |
+| CI | — | GitHub Actions: `npm test` + build frontend và backend | ✅ Có unit/integration test (chưa có E2E) |
 
 ---
 
@@ -236,10 +236,10 @@
 | 3 | Deploy Vercel + Railway | ✅ | Xem `deploy/QUICK_DEPLOY.md` | |
 | 4 | Nginx reverse proxy | ✅ | `nginx/nginx.conf` — `/api`, `/ws`, SPA | |
 | 5 | `.gitignore` | ✅ | Loại trừ `.env`, `node_modules`, `uploads/` | |
-| 6 | GitHub Actions CI (build) | ✅ | `.github/workflows/ci.yml` | Chưa chạy test |
+| 6 | GitHub Actions CI (test + build) | ✅ | `.github/workflows/ci.yml` | Chạy `npm test` rồi build, cả hai phía |
 | 7 | HTTPS / Certbot template | ❌ | — | Phase 4 |
 | 8 | Object storage S3/R2 | ❌ | Upload lưu local disk | Railway ephemeral warning trong docs |
-| 9 | Unit / E2E tests | ❌ | — | Phase 4 |
+| 9 | Unit / integration tests | ✅ | `cd backend && npm test` (19, PGlite in-memory) · `cd frontend && npm test` (31) | Auth, quyền dự án, kiểm duyệt; split/join, quantize, i18n, settings. Chưa có E2E trình duyệt |
 | 10 | Rate limit / Helmet | ❌ | — | Bảo mật production |
 | 11 | Git — commit & push repo | ✅ | Repo trên GitHub, nhánh `deploy` | Đang làm backlog trên nhánh `feature/backlog` (chưa push) |
 | 12 | Cảnh báo disk ephemeral (Render free) | ✅ | `deploy/RENDER.md` — mục "Upload Library báo lỗi sau redeploy" | Upload lại file trước demo |
@@ -291,7 +291,7 @@ cd backend && npm run db:migrate
 |---------|----------|------------|---------|
 | 🔴 Cao | HTTPS Certbot + nginx TLS | ❌ | Production VPS |
 | 🔴 Cao | S3/R2 cho upload, render, avatar/cover | ❌ | Tránh mất file; thay base64 `profile_meta` |
-| 🟡 Trung | Unit tests (auth, render, collab access) | ❌ | Bổ sung vào CI |
+| 🟡 Trung | Unit tests (auth, kiểm duyệt, quyền dự án, logic editor) | ✅ | Xong ở nhóm 5, chạy trong CI. Còn thiếu: test render server, WebSocket collab, E2E |
 | 🟡 Trung | i18n toàn bộ Music Editor | ✅ | Xong ở nhóm 2 |
 | 🟡 Trung | i18n Sign Up + Admin dashboard | ✅ | Xong ở nhóm 2 |
 | 🟡 Trung | Cài đặt Creator/Admin **theo tài khoản** | ✅ | Xong ở nhóm 3 (`session.ts` theo user + `profile_meta.settings`) |

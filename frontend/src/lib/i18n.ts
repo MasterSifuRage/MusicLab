@@ -885,6 +885,9 @@ const dict = {
   },
 } as const;
 
+/** Exposed for tests (EN/VI key parity); UI code should go through `t()` / `tf()`. */
+export const i18nDict = dict;
+
 export type I18nKey = keyof typeof dict.en;
 
 export function t(locale: Locale, key: I18nKey): string {
