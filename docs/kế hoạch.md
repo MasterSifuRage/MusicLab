@@ -257,7 +257,7 @@
 | 4 | Thay chữ A/M cũ | ✅ | Không còn ô vuông chữ A (admin) / M (creator) | Dùng ảnh logo thống nhất |
 | 5 | **Hệ thống thiết kế mới (lấy cảm hứng BandLab)** | ✅ | Toàn bộ app | Token màu ngữ nghĩa `--ml-*` trong `styles/theme.css` (suy ra từ logo: navy + cyan→mint); font Plus Jakarta Sans + JetBrains Mono cho số; nút pill, thẻ bo 16px, viền hairline + bóng mềm; sidebar tinted pill. Không còn mã hex cứng trong trang (trừ lưới timeline editor) |
 | 6 | **Giao diện sáng / tối** | ✅ | Nút mặt trăng/mặt trời trên header, menu avatar và trang chủ | `store/themeStore.ts`, `lib/theme.ts`, lưu `localStorage` (`musiclab.theme`), **mặc định tối**; script đầu `index.html` tránh nháy khi tải; toast theo theme. Editor dùng bảng màu charcoal riêng (`data-studio`) nhưng vẫn tối |
-| 6b | **Editor theo vibe BandLab Studio** | ✅ | Mở một dự án | Transport tròn, nút Record đỏ, thời gian mono không khung LCD, clip góc vuông đúng màu track + waveform trắng, lưới lane mờ, mixer bo tròn. `MusicEditor.tsx`, `.studio-lane-grid` trong `theme.css` |
+| 6b | **Editor theo vibe BandLab Studio** | ✅ | Mở một dự án | Transport tròn, nút Record đỏ, thời gian mono không khung LCD, clip bo nhẹ (6px) đúng màu track + waveform trắng, lưới lane mờ, mixer bo tròn. `MusicEditor.tsx`, `.studio-lane-grid` trong `theme.css` |
 | 7 | Home: thẻ “Tiếp tục từ chỗ bạn dừng” | ✅ | Trang chủ Creator | Mở dự án sửa gần nhất |
 | 8 | My Projects: tìm kiếm + sắp xếp | ✅ | Ô tìm và nút “Sửa gần nhất / Tên” | Lọc/sắp xếp phía client |
 

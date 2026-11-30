@@ -836,7 +836,7 @@ export function MusicEditor() {
                     <div
                       key={clip.id}
                       onPointerDown={(e) => onClipPointerDown(e, track, clip, "move")}
-                      className={`absolute top-1.5 bottom-1.5 rounded-none overflow-hidden group hover:brightness-110 transition-[filter] ${tool === "cut" ? "cursor-text" : "cursor-grab"} ${clip.id === selectedClipId ? "ring-2 ring-white" : ""}`}
+                      className={`absolute top-1.5 bottom-1.5 rounded-[6px] overflow-hidden group hover:brightness-110 transition-[filter] ${tool === "cut" ? "cursor-text" : "cursor-grab"} ${clip.id === selectedClipId ? "ring-2 ring-white" : ""}`}
                       style={{
                         left: `${clip.start * pxPerBeat}px`,
                         width: `${clip.duration * pxPerBeat}px`,
