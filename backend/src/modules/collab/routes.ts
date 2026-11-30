@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query } from "../../db/pool.js";
 import { uid } from "../../lib/id.js";
+import { notify } from "../../lib/notify.js";
 import { requireAuth, type AuthRequest } from "../../middleware/auth.js";
 import { canEdit, getAccessibleProject, getProjectRole } from "../../lib/projectAccess.js";
 import { param } from "../../lib/params.js";
@@ -93,8 +94,8 @@ router.post("/:projectId/members", requireAuth, async (req: AuthRequest, res, ne
       return;
     }
 
-    const { rows: projectRows } = await query<{ owner_id: string }>(
-      `SELECT owner_id FROM projects WHERE id = $1`,
+    const { rows: projectRows } = await query<{ owner_id: string; name: string }>(
+      `SELECT owner_id, name FROM projects WHERE id = $1`,
       [projectId]
     );
     if (projectRows[0]?.owner_id === user.id) {
@@ -115,6 +116,17 @@ router.post("/:projectId/members", requireAuth, async (req: AuthRequest, res, ne
     await query(
       `INSERT INTO project_members (id, project_id, user_id, role) VALUES ($1, $2, $3, $4)`,
       [memberId, projectId, user.id, input.memberRole]
+    );
+
+    const { rows: inviter } = await query<{ username: string }>(
+      `SELECT username FROM users WHERE id = $1`,
+      [req.user!.sub]
+    );
+    await notify(
+      user.id,
+      "invite",
+      { by: inviter[0]?.username ?? "Someone", project: projectRows[0]?.name ?? "a project", role: input.memberRole },
+      `/editor/${projectId}`
     );
 
     res.status(201).json({

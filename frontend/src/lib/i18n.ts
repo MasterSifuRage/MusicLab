@@ -170,6 +170,60 @@ const dict = {
     "admin.logs.noMatch": "No logs match the current filter.",
     "admin.logs.initiatedBy": "Initiated by",
     "admin.logs.shown": "shown",
+
+    // Reporting (user side)
+    "report.menu.project": "Report this project…",
+    "report.title.project": "Report this project",
+    "report.title.user": "Report @{user}",
+    "report.member": "Report",
+    "report.reason": "Reason",
+    "report.details": "Details (optional)",
+    "report.detailsPlaceholder": "Tell the moderators what is wrong…",
+    "report.send": "Send report",
+    "report.cancel": "Cancel",
+    "report.sent": "Report sent. A moderator will review it.",
+    "report.failed": "Could not send the report.",
+    "report.type.Copyright Infringement": "Copyright infringement",
+    "report.type.Inappropriate Content": "Inappropriate content",
+    "report.type.Spam": "Spam",
+    "report.type.Harassment": "Harassment",
+    "report.type.Impersonation": "Impersonation",
+    "report.type.Other": "Other",
+
+    // Notifications (bell)
+    "notif.title": "Notifications",
+    "notif.markAll": "Mark all read",
+    "notif.empty": "No notifications yet.",
+    "notif.invite": "{by} invited you to \"{project}\" as {role}.",
+    "notif.warning": "A moderator sent you a warning ({reason}).",
+    "notif.warningProject": "A moderator sent you a warning about \"{project}\" ({reason}).",
+    "notif.takedown": "Your project \"{project}\" was taken down ({reason}). It is now private.",
+    "notif.restore": "Your project \"{project}\" was restored. You can publish it again.",
+    "notif.suspended": "Your account is suspended until {until} ({reason}).",
+
+    // Editor moderation banner
+    "editor.takedownBanner": "This project was taken down by a moderator and can't be published until it is restored.",
+    "project.takenDown": "Taken down",
+
+    // Admin: moderation
+    "admin.reports.tab.takedowns": "Taken Down",
+    "admin.reports.reportedBy": "Reported by",
+    "admin.reports.action.remove": "Take down project",
+    "admin.reports.action.warn": "Issue warning to @{user}",
+    "admin.reports.action.ban": "Ban account (@{user})",
+    "admin.reports.action.suspend": "Suspend for 7 days",
+    "admin.reports.hint.remove": "The project becomes Private and can't be published until you restore it. Nothing is deleted.",
+    "admin.reports.hint.suspend": "The user can't sign in for 7 days. You can lift it earlier from User Management.",
+    "admin.reports.applied": "Action applied.",
+    "admin.reports.dismissed": "Report dismissed.",
+    "admin.reports.unlinked": "This report is not linked to a user or project, so it can only be dismissed.",
+    "admin.takedowns.empty": "No projects are taken down.",
+    "admin.takedowns.owner": "Owner",
+    "admin.takedowns.restore": "Restore",
+    "admin.takedowns.restored": "Project restored. It stays Private until the owner publishes it.",
+    "admin.users.suspended": "Suspended until {date}",
+    "admin.users.lift": "Lift",
+    "admin.users.lifted": "Suspension lifted.",
   },
   vi: {
     "nav.home": "Trang chủ",
@@ -320,6 +374,56 @@ const dict = {
     "admin.logs.noMatch": "Không có dòng nhật ký nào khớp bộ lọc.",
     "admin.logs.initiatedBy": "Thực hiện bởi",
     "admin.logs.shown": "đang hiển thị",
+
+    "report.menu.project": "Báo cáo dự án này…",
+    "report.title.project": "Báo cáo dự án này",
+    "report.title.user": "Báo cáo @{user}",
+    "report.member": "Báo cáo",
+    "report.reason": "Lý do",
+    "report.details": "Chi tiết (không bắt buộc)",
+    "report.detailsPlaceholder": "Cho quản trị viên biết có vấn đề gì…",
+    "report.send": "Gửi báo cáo",
+    "report.cancel": "Hủy",
+    "report.sent": "Đã gửi báo cáo. Quản trị viên sẽ xem xét.",
+    "report.failed": "Không gửi được báo cáo.",
+    "report.type.Copyright Infringement": "Vi phạm bản quyền",
+    "report.type.Inappropriate Content": "Nội dung không phù hợp",
+    "report.type.Spam": "Spam",
+    "report.type.Harassment": "Quấy rối",
+    "report.type.Impersonation": "Mạo danh",
+    "report.type.Other": "Khác",
+
+    "notif.title": "Thông báo",
+    "notif.markAll": "Đánh dấu đã đọc",
+    "notif.empty": "Chưa có thông báo nào.",
+    "notif.invite": "{by} mời bạn vào dự án \"{project}\" với vai trò {role}.",
+    "notif.warning": "Quản trị viên đã gửi cảnh báo cho bạn ({reason}).",
+    "notif.warningProject": "Quản trị viên cảnh báo bạn về dự án \"{project}\" ({reason}).",
+    "notif.takedown": "Dự án \"{project}\" của bạn đã bị gỡ ({reason}). Dự án đã chuyển về riêng tư.",
+    "notif.restore": "Dự án \"{project}\" của bạn đã được khôi phục. Bạn có thể công khai lại.",
+    "notif.suspended": "Tài khoản của bạn bị đình chỉ đến {until} ({reason}).",
+
+    "editor.takedownBanner": "Dự án này đã bị quản trị viên gỡ và không thể công khai cho đến khi được khôi phục.",
+    "project.takenDown": "Đã bị gỡ",
+
+    "admin.reports.tab.takedowns": "Đã gỡ",
+    "admin.reports.reportedBy": "Người báo cáo",
+    "admin.reports.action.remove": "Gỡ dự án",
+    "admin.reports.action.warn": "Cảnh báo @{user}",
+    "admin.reports.action.ban": "Cấm tài khoản (@{user})",
+    "admin.reports.action.suspend": "Đình chỉ 7 ngày",
+    "admin.reports.hint.remove": "Dự án chuyển về Riêng tư và không thể công khai cho đến khi bạn khôi phục. Không có gì bị xóa.",
+    "admin.reports.hint.suspend": "Người dùng không đăng nhập được trong 7 ngày. Bạn có thể gỡ sớm ở mục Quản lý người dùng.",
+    "admin.reports.applied": "Đã áp dụng hành động.",
+    "admin.reports.dismissed": "Đã bỏ qua báo cáo.",
+    "admin.reports.unlinked": "Báo cáo này không gắn với người dùng hoặc dự án nào nên chỉ có thể bỏ qua.",
+    "admin.takedowns.empty": "Không có dự án nào đang bị gỡ.",
+    "admin.takedowns.owner": "Chủ sở hữu",
+    "admin.takedowns.restore": "Khôi phục",
+    "admin.takedowns.restored": "Đã khôi phục dự án. Dự án vẫn ở chế độ Riêng tư cho đến khi chủ sở hữu công khai.",
+    "admin.users.suspended": "Đình chỉ đến {date}",
+    "admin.users.lift": "Gỡ",
+    "admin.users.lifted": "Đã gỡ đình chỉ.",
   },
 } as const;
 
@@ -327,6 +431,11 @@ export type I18nKey = keyof typeof dict.en;
 
 export function t(locale: Locale, key: I18nKey): string {
   return dict[locale][key] ?? dict.en[key] ?? key;
+}
+
+/** `t()` plus `{name}` placeholders, e.g. `tf(locale, "notif.invite", { by, project })`. */
+export function tf(locale: Locale, key: I18nKey, vars: Record<string, string | number>): string {
+  return t(locale, key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ""));
 }
 
 export function localeFromProfileMeta(meta?: { locale?: string } | null): Locale | null {

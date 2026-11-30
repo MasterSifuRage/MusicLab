@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Music, Shield, Loader2 } from "lucide-react";
 import { MusicLabBrand } from "../components/MusicLabLogo";
@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
 import { t } from "../../lib/i18n";
+import { AUTH_NOTICE_KEY } from "../../lib/api";
 
 export function LogInPage() {
   const navigate = useNavigate();
@@ -15,8 +16,13 @@ export function LogInPage() {
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // If a moderator ended the session (ban / suspension), api.ts leaves the reason here.
+  const [error, setError] = useState<string | null>(() => sessionStorage.getItem(AUTH_NOTICE_KEY));
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    sessionStorage.removeItem(AUTH_NOTICE_KEY); // show it once
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

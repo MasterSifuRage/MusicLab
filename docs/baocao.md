@@ -79,7 +79,7 @@ Sidebar (mọi trang Creator): **Home**, **Library**, **My Projects**, **Setting
 - Lời chào theo username.
 - **Recent Projects:** tối đa 3 dự án, thẻ màu cover, thời điểm sửa, bấm vào mở Editor. Trống thì nút tạo dự án đầu tiên.
 - **Explore Trending Tracks:** ba bài cố định (Midnight Dreams, Electric Soul, Urban Jungle). Nút play và số lượt nghe là dữ liệu giả, không phát nhạc. Mục này có nhãn **Dữ liệu mẫu / Sample data**.
-- Góc phải: chuông thông báo (danh sách giả, có nhãn **Dữ liệu mẫu**, “Mark all read” không nối server) và nút **+** tạo dự án.
+- Góc phải: chuông thông báo và nút **+** tạo dự án. Chế độ API: thông báo thật (cảnh báo từ admin, dự án bị gỡ/khôi phục, tài khoản bị khóa 7 ngày, lời mời cộng tác), chấm đỏ khi chưa đọc, tự tải lại mỗi 60 giây, “Mark all read”, bấm vào thông báo để mở dự án liên quan. Chế độ offline: danh sách mẫu có nhãn **Dữ liệu mẫu**.
 
 ### 3.2. My Projects — `/dashboard?tab=projects`
 
@@ -187,17 +187,23 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 ### 4.2. User Management — `/admin?tab=users`
 
 - Bảng user, ô tìm.
-- Ban / mở khóa Creator. Không ban được tài khoản admin.
+- Ban / mở khóa Creator. Không ban được tài khoản admin. Tài khoản đang bị khóa 7 ngày hiện huy hiệu **Suspended until <ngày>** và nút **Lift** để gỡ khóa sớm.
+- Tài khoản bị Banned/Suspended bị chặn ngay cả khi token còn hạn (server kiểm tra DB mỗi request): người dùng bị đưa về trang đăng nhập kèm thông báo, đăng nhập lại hiện ngày hết khóa.
 - API ghi `admin_logs` với **username admin thật** (tra DB theo id trong JWT). Offline ghi username của người đang đăng nhập.
 - Nút **Export Users** tải file CSV (UTF-8, mở được trong Excel) gồm Username, Email, Role, Status của danh sách đang hiển thị (theo ô tìm).
 - **Compact Tables** bật thì các dòng bảng user và log được thu gọn.
 
 ### 4.3. Reported Content — `/admin?tab=reports`
 
-- Hai tab: content và account.
-- Dữ liệu từ bảng `admin_reports` (seed mẫu khi chạy API) hoặc IndexedDB.
-- **Take action:** “Removed reported track”, “Issued warning”, “Banned account”, “Suspended account 7 days” — offline ghi một dòng log; ở chế độ API hiện chưa ghi log (sẽ có khi làm backend kiểm duyệt). Báo cáo được đóng trên UI. Không gỡ track thật, không khóa 7 ngày thật, không ban user từ nút này (ban user nằm ở tab Users).
-- Dismiss xóa report.
+- Ba tab: **Content Reports**, **Account Reports** và **Taken Down** (chỉ có ở chế độ API). Chỉ hiện báo cáo còn `open`; mỗi báo cáo ghi rõ người bị báo cáo và người báo cáo (`@reporter`).
+- **Creator gửi báo cáo** qua hai đường: Editor → Help → “Report this project…” (người không phải chủ dự án), hoặc panel Collaborators → “Report” cạnh từng thành viên. Server chặn: tự báo cáo, báo cáo admin, báo cáo trùng khi báo cáo cũ còn mở (409).
+- **Take action (API, thật):**
+  - Báo cáo nội dung: *Take down project* (dự án chuyển Private, không Publish được, chủ dự án thấy banner đỏ trong Editor và huy hiệu “Taken down” ở My Projects, nhận thông báo; không xóa dữ liệu) hoặc *Issue warning* (gửi thông báo cảnh báo).
+  - Báo cáo tài khoản: *Ban account* (đổi thành Banned, đóng socket đang mở) hoặc *Suspend 7 days* (khóa đúng 7 ngày, có thông báo).
+  - Báo cáo chuyển sang `actioned` (không bị xóa), hành động được ghi vào System Logs với tên admin thật.
+- **Taken Down:** danh sách dự án đang bị gỡ, nút **Restore** khôi phục quyền Publish (dự án vẫn Private, chủ nhận thông báo).
+- **Dismiss:** báo cáo chuyển `dismissed`, biến khỏi danh sách.
+- Báo cáo mẫu khi seed được gắn với dự án demo `Summer Vibes`. Chế độ offline giữ hành vi cũ: chỉ ghi một dòng log và xóa báo cáo.
 
 ### 4.4. System Logs — `/admin?tab=logs`
 
@@ -232,7 +238,7 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 | Hạng mục | Trạng thái |
 |----------|------------|
 | Quên mật khẩu | Link chết (`#`) |
-| Thông báo chuông | Danh sách giả (có nhãn Dữ liệu mẫu) |
+| Thông báo chuông (offline) | Danh sách mẫu (có nhãn Dữ liệu mẫu); chế độ API đã dùng thông báo thật |
 | Trending tracks trên Home | Danh sách giả (có nhãn Dữ liệu mẫu), nút play không phát |
 | Arm (R) trên track | Chỉ đổi trạng thái, chưa ghi âm |
 | Mời cộng tác bằng username | API chỉ nhận email |
@@ -241,7 +247,7 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 | Xung đột cộng tác OT/CRDT | Last-write theo version |
 | Email thông báo, cảnh báo admin | Công tắc bị khóa “Chưa khả dụng” |
 | Feed sau Publish | Chỉ đổi Public và toast |
-| Ban 7 ngày / gỡ track từ report | Chỉ ghi log |
+| Kiểm duyệt từ report (offline) | Chỉ ghi log; chế độ API đã gỡ dự án, ban và khóa 7 ngày thật |
 | 2FA, rate limit, Helmet, S3, HTTPS template | Chưa có trong app |
 
 ---
@@ -252,4 +258,4 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 
 **Creator** quản lý dự án, upload và nghe thư viện (quota 500 MB), làm nhạc trên timeline đa track (cắt, ghép, kéo, MIDI, mixer EQ/reverb/delay), xuất WAV trên máy hoặc trên server, sửa hồ sơ, đổi ngôn ngữ. Khi có API thì mời người khác bằng email và thấy con trỏ đồng đội.
 
-**Admin** xem thống kê (tự làm mới), khóa/mở Creator, xuất danh sách user, lọc và tải log CSV, xử lý báo cáo mẫu. Hành động trên report (gỡ track, cảnh báo, ban/khóa 7 ngày) và email vẫn chưa đổi dữ liệu nghiệp vụ thật.
+**Admin** xem thống kê (tự làm mới), khóa/mở Creator, xuất danh sách user, lọc và tải log CSV, xử lý báo cáo thật (gỡ dự án và khôi phục, cảnh báo, ban, khóa 7 ngày, bỏ qua). Email thông báo vẫn chưa có (công tắc bị khóa).

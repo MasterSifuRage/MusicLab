@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { query } from "../../db/pool.js";
+import { getAccountBlock } from "../../lib/accountStatus.js";
 import { uid } from "../../lib/id.js";
 import { toPublicUser } from "../../lib/user.js";
 import { requireAuth, signToken, type AuthRequest } from "../../middleware/auth.js";
@@ -65,8 +66,9 @@ router.post("/login", async (req, res, next) => {
       res.status(401).json({ error: "Invalid password." });
       return;
     }
-    if (row.status === "Banned") {
-      res.status(403).json({ error: "This account has been banned." });
+    const block = getAccountBlock(row);
+    if (block) {
+      res.status(403).json(block);
       return;
     }
     const user = toPublicUser(row);

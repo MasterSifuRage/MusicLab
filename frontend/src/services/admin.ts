@@ -2,7 +2,7 @@ import { apiFetch, isApiMode } from "../lib/api";
 import { getDB } from "../lib/db";
 import { uid } from "../lib/id";
 import { authService } from "./auth";
-import type { AdminLog, AdminReport, User } from "../types";
+import type { AdminLog, AdminReport, ReportAction, Takedown, User } from "../types";
 
 /** Username of the signed-in admin, used as the actor in offline audit logs. */
 async function currentAdminName(): Promise<string> {
@@ -63,13 +63,46 @@ export const adminService = {
     return db.getAll("reports");
   },
 
-  async resolveReport(id: string): Promise<void> {
+  /** Closes a report without doing anything to the reported user or project. */
+  async dismissReport(id: string): Promise<void> {
     if (isApiMode()) {
-      await apiFetch(`/api/admin/reports/${id}`, { method: "DELETE" });
+      await apiFetch(`/api/admin/reports/${id}/dismiss`, { method: "POST" });
       return;
     }
     const db = await getDB();
     await db.delete("reports", id);
+  },
+
+  /**
+   * API mode: the server really applies the action (takedown, warning notification,
+   * ban, 7-day suspension) and logs it. Offline there is no server-side moderation,
+   * so only the log entry is kept (`offlineLabel`) and the report is closed.
+   */
+  async applyReportAction(report: AdminReport, action: ReportAction, offlineLabel: string): Promise<void> {
+    if (isApiMode()) {
+      await apiFetch(`/api/admin/reports/${report.id}/action`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      return;
+    }
+    const db = await getDB();
+    await db.delete("reports", report.id);
+    await this.addLog(`${offlineLabel} for report against @${report.user}`);
+  },
+
+  async listTakedowns(): Promise<Takedown[]> {
+    if (!isApiMode()) return [];
+    const { takedowns } = await apiFetch<{ takedowns: Takedown[] }>("/api/admin/takedowns");
+    return takedowns;
+  },
+
+  async restoreProject(projectId: string): Promise<void> {
+    await apiFetch(`/api/admin/projects/${projectId}/restore`, { method: "POST" });
+  },
+
+  async liftSuspension(userId: string): Promise<void> {
+    await apiFetch(`/api/admin/users/${userId}/lift-suspension`, { method: "POST" });
   },
 
   async listLogs(): Promise<AdminLog[]> {

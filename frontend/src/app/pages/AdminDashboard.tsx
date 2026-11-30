@@ -5,12 +5,13 @@ import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf } from "../../lib/i18n";
+import { isApiMode } from "../../lib/api";
 import { adminSidebarLinks } from "../../lib/dashboardNav";
 import { csvFilename, downloadCsv, toCsv } from "../../lib/csv";
 import { useAppSettings } from "../../lib/useAppSettings";
 import { adminService } from "../../services/admin";
-import type { AdminLog, AdminReport, User } from "../../types";
+import type { AdminLog, AdminReport, ReportAction, Takedown, User } from "../../types";
 
 const AUTO_REFRESH_MS = 60_000;
 
@@ -18,6 +19,10 @@ const AUTO_REFRESH_MS = 60_000;
 function logTime(log: AdminLog, enhanced: boolean): string {
   if (enhanced && log.createdAt) return new Date(log.createdAt).toLocaleString();
   return log.time;
+}
+
+function isSuspended(user: User): boolean {
+  return Boolean(user.suspendedUntil && new Date(user.suspendedUntil).getTime() > Date.now());
 }
 
 function OverviewView() {
@@ -109,6 +114,16 @@ function UserManagementView({ query }: { query: string }) {
     refresh();
   };
 
+  const liftSuspension = async (user: User) => {
+    try {
+      await adminService.liftSuspension(user.id);
+      toast.success(t(locale, "admin.users.lifted"));
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not lift the suspension.");
+    }
+  };
+
   const filtered = users.filter(
     (u) => u.username.toLowerCase().includes(query.toLowerCase()) || u.email.toLowerCase().includes(query.toLowerCase())
   );
@@ -145,7 +160,7 @@ function UserManagementView({ query }: { query: string }) {
                 <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Email</th>
                 <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Role</th>
                 <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Status</th>
-                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-28">Actions</th>
+                <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-44">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -161,20 +176,33 @@ function UserManagementView({ query }: { query: string }) {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-block px-2 py-1 text-[10px] rounded-full font-medium border uppercase tracking-wider ${
-                      user.status === "Active" ? "bg-[#059669]/10 text-[#059669] border-[#059669]/30" : "bg-[#e11d48]/10 text-[#e11d48] border-[#e11d48]/30"
-                    }`}>
-                      {user.status}
-                    </span>
+                    {isSuspended(user) && user.status === "Active" ? (
+                      <span className="inline-block px-2 py-1 text-[10px] rounded-full font-medium border tracking-wider bg-[#f59e0b]/10 text-[#f59e0b] border-[#f59e0b]/30">
+                        {tf(locale, "admin.users.suspended", { date: new Date(user.suspendedUntil!).toLocaleDateString() })}
+                      </span>
+                    ) : (
+                      <span className={`inline-block px-2 py-1 text-[10px] rounded-full font-medium border uppercase tracking-wider ${
+                        user.status === "Active" ? "bg-[#059669]/10 text-[#059669] border-[#059669]/30" : "bg-[#e11d48]/10 text-[#e11d48] border-[#e11d48]/30"
+                      }`}>
+                        {user.status}
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     {user.role === "admin" ? (
                       <span className="text-[#666666] text-[11px]">—</span>
                     ) : user.status === "Active" ? (
-                      <button onClick={() => toggleUserStatus(user)} className="flex items-center gap-1.5 text-[#e11d48] hover:text-[#be123c] transition-colors text-[11px] font-medium p-1.5 rounded-md hover:bg-[#e11d48]/10">
-                        <Ban className="w-4 h-4" />
-                        Disable
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {isSuspended(user) && (
+                          <button onClick={() => liftSuspension(user)} className="text-[#f59e0b] hover:text-[#d97706] transition-colors text-[11px] font-medium p-1.5 rounded-md hover:bg-[#f59e0b]/10">
+                            {t(locale, "admin.users.lift")}
+                          </button>
+                        )}
+                        <button onClick={() => toggleUserStatus(user)} className="flex items-center gap-1.5 text-[#e11d48] hover:text-[#be123c] transition-colors text-[11px] font-medium p-1.5 rounded-md hover:bg-[#e11d48]/10">
+                          <Ban className="w-4 h-4" />
+                          Disable
+                        </button>
+                      </div>
                     ) : (
                       <button onClick={() => toggleUserStatus(user)} className="text-[#059669] hover:text-[#047857] transition-colors text-[11px] font-medium flex items-center gap-1.5 p-1.5 rounded-md hover:bg-[#059669]/10">
                         <CheckCircle className="w-4 h-4" />
@@ -199,43 +227,82 @@ function UserManagementView({ query }: { query: string }) {
 }
 
 function ReportedContentView() {
-  const [tab, setTab] = useState<"content" | "account">("content");
+  const locale = useLocaleStore((s) => s.locale);
+  const [tab, setTab] = useState<"content" | "account" | "takedowns">("content");
   const [reports, setReports] = useState<AdminReport[]>([]);
+  const [takedowns, setTakedowns] = useState<Takedown[]>([]);
   const [selectedReport, setSelectedReport] = useState<AdminReport | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const refresh = async () => setReports(await adminService.listReports());
+  const refresh = async () => {
+    setReports(await adminService.listReports());
+    setTakedowns(await adminService.listTakedowns());
+  };
   useEffect(() => {
     refresh();
   }, []);
 
-  const visible = reports.filter((r) => r.category === tab);
+  const apiMode = isApiMode();
+  const visible = tab === "takedowns" ? [] : reports.filter((r) => r.category === tab);
+  // API mode: a report that points at no user/project can only be dismissed.
+  const actionable = !apiMode || Boolean(selectedReport?.userId);
 
-  const applyAction = async (label: string) => {
-    if (!selectedReport) return;
-    await adminService.resolveReport(selectedReport.id);
-    await adminService.addLog(`${label} for report against @${selectedReport.user}`);
-    toast.success("Action applied.");
-    setSelectedReport(null);
-    refresh();
+  const applyAction = async (action: ReportAction, offlineLabel: string) => {
+    if (!selectedReport || busy) return;
+    setBusy(true);
+    try {
+      await adminService.applyReportAction(selectedReport, action, offlineLabel);
+      toast.success(t(locale, "admin.reports.applied"));
+      setSelectedReport(null);
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const dismissReport = async (id: string) => {
-    await adminService.resolveReport(id);
-    toast.success("Report dismissed.");
-    refresh();
+    try {
+      await adminService.dismissReport(id);
+      toast.success(t(locale, "admin.reports.dismissed"));
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not dismiss the report.");
+    }
   };
+
+  const restore = async (id: string) => {
+    try {
+      await adminService.restoreProject(id);
+      toast.success(t(locale, "admin.takedowns.restored"));
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not restore the project.");
+    }
+  };
+
+  const tabBtn = (id: typeof tab, label: string) => (
+    <button
+      className={`px-4 py-1.5 rounded-md text-[12px] font-medium transition-colors ${tab === id ? "bg-[#333333] text-[#eeeeee] shadow-sm" : "text-[#888888] hover:text-white hover:bg-[#2a2a2d]"}`}
+      onClick={() => setTab(id)}
+    >
+      {label}
+    </button>
+  );
+
+  const actionBtn = "w-full text-left px-4 py-2.5 rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed";
+  const danger = `${actionBtn} bg-[#e11d48]/10 hover:bg-[#e11d48]/20 border border-[#e11d48]/30 text-[#e11d48]`;
+  const neutral = `${actionBtn} bg-[#333333] hover:bg-[#444444] border border-[#3e3e42] text-[#eeeeee]`;
 
   return (
     <div className="p-6 relative">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">Reported Content & Accounts</h2>
         <div className="flex bg-[#1e1e1e] rounded-lg p-1 border border-[#3e3e42] shadow-sm">
-          <button className={`px-4 py-1.5 rounded-md text-[12px] font-medium transition-colors ${tab === "content" ? "bg-[#333333] text-[#eeeeee] shadow-sm" : "text-[#888888] hover:text-white hover:bg-[#2a2a2d]"}`} onClick={() => setTab("content")}>
-            Content Reports
-          </button>
-          <button className={`px-4 py-1.5 rounded-md text-[12px] font-medium transition-colors ${tab === "account" ? "bg-[#333333] text-[#eeeeee] shadow-sm" : "text-[#888888] hover:text-white hover:bg-[#2a2a2d]"}`} onClick={() => setTab("account")}>
-            Account Reports
-          </button>
+          {tabBtn("content", "Content Reports")}
+          {tabBtn("account", "Account Reports")}
+          {apiMode && tabBtn("takedowns", `${t(locale, "admin.reports.tab.takedowns")}${takedowns.length ? ` (${takedowns.length})` : ""}`)}
         </div>
       </div>
 
@@ -248,12 +315,18 @@ function ReportedContentView() {
               </div>
               <div>
                 <h3 className="text-[14px] text-[#eeeeee] font-medium mb-1">{report.type}</h3>
-                {report.track ? (
+                {report.track && (
                   <p className="text-[#888888] text-[12px] mb-1">Track: <span className="text-[#cccccc]">{report.track}</span></p>
-                ) : (
+                )}
+                {report.reason && (
                   <p className="text-[#888888] text-[12px] mb-1">Reason: <span className="text-[#cccccc]">{report.reason}</span></p>
                 )}
-                <p className="text-[#666666] text-[11px]">Reported against: <span className="text-[#0ea5e9]">@{report.user}</span></p>
+                <p className="text-[#666666] text-[11px]">
+                  Reported against: <span className="text-[#0ea5e9]">@{report.user}</span>
+                  {report.reporter && (
+                    <> · {t(locale, "admin.reports.reportedBy")}: <span className="text-[#cccccc]">@{report.reporter}</span></>
+                  )}
+                </p>
               </div>
             </div>
             <div className="flex flex-col items-end justify-between h-full gap-3">
@@ -270,10 +343,32 @@ function ReportedContentView() {
           </div>
         ))}
 
-        {visible.length === 0 && (
+        {tab === "takedowns" &&
+          takedowns.map((item) => (
+            <div key={item.id} className="bg-[#252526] rounded-xl border border-[#3e3e42] p-5 flex items-center justify-between shadow-sm">
+              <div>
+                <h3 className="text-[14px] text-[#eeeeee] font-medium mb-1">{item.name}</h3>
+                <p className="text-[#666666] text-[11px]">
+                  {t(locale, "admin.takedowns.owner")}: <span className="text-[#0ea5e9]">@{item.owner}</span>
+                  {item.reason && <> · {item.reason}</>} · {item.date}
+                </p>
+              </div>
+              <button onClick={() => restore(item.id)} className="px-3 py-1.5 bg-[#059669]/10 text-[#059669] rounded-md hover:bg-[#059669]/20 border border-[#059669]/30 transition-colors text-[11px] font-medium">
+                {t(locale, "admin.takedowns.restore")}
+              </button>
+            </div>
+          ))}
+
+        {tab !== "takedowns" && visible.length === 0 && (
           <div className="text-center py-12 text-[#666666] bg-[#252526] rounded-xl border border-[#3e3e42] border-dashed">
             <CheckCircle className="w-10 h-10 mx-auto mb-3 text-[#059669]/50" />
             <p className="text-[13px]">No pending reports in this category.</p>
+          </div>
+        )}
+        {tab === "takedowns" && takedowns.length === 0 && (
+          <div className="text-center py-12 text-[#666666] bg-[#252526] rounded-xl border border-[#3e3e42] border-dashed">
+            <CheckCircle className="w-10 h-10 mx-auto mb-3 text-[#059669]/50" />
+            <p className="text-[13px]">{t(locale, "admin.takedowns.empty")}</p>
           </div>
         )}
       </div>
@@ -282,7 +377,7 @@ function ReportedContentView() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-[#252526] border border-[#3e3e42] rounded-xl p-6 w-full max-w-sm shadow-2xl text-[12px]">
             <h3 className="text-[15px] text-[#eeeeee] mb-4 border-b border-[#3e3e42] pb-3 font-medium">
-              Take Action on {tab === "content" ? "Content" : "Account"}
+              Take Action on {selectedReport.category === "content" ? "Content" : "Account"}
             </h3>
             <div className="mb-5 space-y-1.5 bg-[#1e1e1e] border border-[#3e3e42] p-4 rounded-lg">
               <p className="text-[#888888] text-[11px]">Target User: <span className="text-[#eeeeee]">@{selectedReport.user}</span></p>
@@ -290,27 +385,52 @@ function ReportedContentView() {
               {selectedReport.track && <p className="text-[#888888] text-[11px]">Track: <span className="text-[#eeeeee]">{selectedReport.track}</span></p>}
             </div>
 
-            <div className="space-y-2 mb-6">
-              {tab === "content" ? (
+            {!actionable && (
+              <p className="mb-4 text-[11px] text-[#f59e0b]">{t(locale, "admin.reports.unlinked")}</p>
+            )}
+
+            <div className="space-y-2 mb-3">
+              {selectedReport.category === "content" ? (
                 <>
-                  <button onClick={() => applyAction("Removed reported track")} className="w-full text-left px-4 py-2.5 bg-[#e11d48]/10 hover:bg-[#e11d48]/20 border border-[#e11d48]/30 text-[#e11d48] rounded-lg transition-colors font-medium">
-                    Remove Reported Track
+                  <button
+                    disabled={busy || !actionable || (apiMode && !selectedReport.projectId)}
+                    onClick={() => applyAction("remove_content", "Removed reported track")}
+                    className={danger}
+                  >
+                    {apiMode ? t(locale, "admin.reports.action.remove") : "Remove Reported Track"}
                   </button>
-                  <button onClick={() => applyAction("Issued warning")} className="w-full text-left px-4 py-2.5 bg-[#333333] hover:bg-[#444444] border border-[#3e3e42] text-[#eeeeee] rounded-lg transition-colors font-medium">
-                    Issue Warning to @{selectedReport.user}
+                  <button
+                    disabled={busy || !actionable}
+                    onClick={() => applyAction("warn", "Issued warning")}
+                    className={neutral}
+                  >
+                    {apiMode ? tf(locale, "admin.reports.action.warn", { user: selectedReport.user }) : `Issue Warning to @${selectedReport.user}`}
                   </button>
                 </>
               ) : (
                 <>
-                  <button onClick={() => applyAction("Banned account")} className="w-full text-left px-4 py-2.5 bg-[#e11d48]/10 hover:bg-[#e11d48]/20 border border-[#e11d48]/30 text-[#e11d48] rounded-lg transition-colors font-medium">
-                    Ban Account (@{selectedReport.user})
+                  <button
+                    disabled={busy || !actionable}
+                    onClick={() => applyAction("ban", "Banned account")}
+                    className={danger}
+                  >
+                    {tf(locale, "admin.reports.action.ban", { user: selectedReport.user })}
                   </button>
-                  <button onClick={() => applyAction("Suspended account 7 days")} className="w-full text-left px-4 py-2.5 bg-[#333333] hover:bg-[#444444] border border-[#3e3e42] text-[#eeeeee] rounded-lg transition-colors font-medium">
-                    Suspend Account for 7 Days
+                  <button
+                    disabled={busy || !actionable}
+                    onClick={() => applyAction("suspend", "Suspended account 7 days")}
+                    className={neutral}
+                  >
+                    {apiMode ? t(locale, "admin.reports.action.suspend") : "Suspend Account for 7 Days"}
                   </button>
                 </>
               )}
             </div>
+            {apiMode && (
+              <p className="mb-5 text-[11px] text-[#666666]">
+                {t(locale, selectedReport.category === "content" ? "admin.reports.hint.remove" : "admin.reports.hint.suspend")}
+              </p>
+            )}
 
             <div className="flex justify-end">
               <button onClick={() => setSelectedReport(null)} className="px-4 py-2 text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333] rounded-lg transition-colors">

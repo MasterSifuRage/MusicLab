@@ -22,7 +22,11 @@ import { exportClipToMidi, exportProjectMidi, downloadMidiBytes } from "../../au
 import { QUANTIZE_OPTIONS, type QuantizeGrid } from "../../audio/quantize";
 import { PianoRoll } from "../components/PianoRoll";
 import { CollabPanel } from "../components/CollabPanel";
+import { ReportDialog } from "../components/ReportDialog";
 import { MusicLabLogo } from "../components/MusicLabLogo";
+import { useLocaleStore } from "../../store/localeStore";
+import { t } from "../../lib/i18n";
+import { reportService } from "../../services/reports";
 import type { Asset, Clip, Track, TrackType } from "../../types";
 
 const TRACK_H = 64;
@@ -238,6 +242,8 @@ export function MusicEditor() {
 
   const [showRightPanel, setShowRightPanel] = useState(true);
   const [bottomPanelTab, setBottomPanelTab] = useState<"mixer" | "effects" | "midi">("mixer");
+  const locale = useLocaleStore((s) => s.locale);
+  const [reportingProject, setReportingProject] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -395,7 +401,13 @@ export function MusicEditor() {
 
   const handlePublish = async () => {
     if (!project) return;
-    if (project.status !== "Public") await projectService.togglePrivacy(project.id);
+    try {
+      if (project.status !== "Public") await projectService.togglePrivacy(project.id);
+    } catch (err) {
+      // e.g. 403 when a moderator has taken the project down
+      toast.error(err instanceof Error ? err.message : "Could not publish.");
+      return;
+    }
     await save();
     toast.success("Published to your public feed.");
     setActiveModal(null);
@@ -495,6 +507,12 @@ export function MusicEditor() {
 
   return (
     <div className="h-screen bg-[#1e1e1e] flex flex-col text-[#cccccc] font-sans text-[12px] overflow-hidden select-none">
+      {project.takedown && (
+        <div className="min-h-5 py-0.5 px-2 bg-[#e11d48]/15 border-b border-[#e11d48]/40 text-[#fb7185] text-[10px] flex items-center justify-center text-center shrink-0">
+          {t(locale, "editor.takedownBanner")}
+          {project.takedown.reason ? ` (${project.takedown.reason})` : ""}
+        </div>
+      )}
       {readOnly && (
         <div className="h-5 bg-[#d97706]/20 border-b border-[#d97706]/40 text-[#fbbf24] text-[10px] flex items-center justify-center shrink-0">
           View-only mode — you can listen but cannot edit this project
@@ -559,6 +577,8 @@ export function MusicEditor() {
                       {menuItem("Keyboard: Del = Delete clip", "")}
                       {menuItem("Keyboard: J = Join adjacent clips", "")}
                       <div className="h-px bg-[#3e3e42] my-1" />
+                      {!isOwner && reportService.isAvailable() &&
+                        menuItem(t(locale, "report.menu.project"), "", () => setReportingProject(true))}
                       {menuItem("About MusicLab", "")}
                     </>
                   )}
@@ -1084,6 +1104,14 @@ export function MusicEditor() {
           )}
         </div>
       </Resizable>
+
+      {reportingProject && (
+        <ReportDialog
+          title={t(locale, "report.title.project")}
+          target={{ category: "content", projectId: project.id }}
+          onClose={() => setReportingProject(false)}
+        />
+      )}
 
       {/* MODALS */}
       {activeModal && (

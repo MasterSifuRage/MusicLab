@@ -2,6 +2,10 @@ import React, { useState } from "react";
 import { Users, UserPlus, X, Eye, Pencil } from "lucide-react";
 import { collabService } from "../../services/collab";
 import { useCollabStore } from "../../store/collabStore";
+import { useAuthStore } from "../../store/authStore";
+import { useLocaleStore } from "../../store/localeStore";
+import { t, tf } from "../../lib/i18n";
+import { ReportDialog } from "./ReportDialog";
 import type { ProjectMember } from "../../types";
 import { toast } from "sonner";
 
@@ -15,6 +19,9 @@ export function CollabPanel({ projectId, isOwner }: CollabPanelProps) {
   const members = useCollabStore((s) => s.members);
   const myRole = useCollabStore((s) => s.myRole);
   const lastRemote = useCollabStore((s) => s.lastRemoteEditor);
+  const me = useAuthStore((s) => s.user);
+  const locale = useLocaleStore((s) => s.locale);
+  const [reporting, setReporting] = useState<ProjectMember | null>(null);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"editor" | "viewer">("editor");
@@ -92,11 +99,18 @@ export function CollabPanel({ projectId, isOwner }: CollabPanelProps) {
                   <span className="truncate text-[#ccc]">{m.username}</span>
                   <span className="text-[#666] text-[9px]">{m.role}</span>
                 </div>
-                {isOwner && m.role !== "owner" && (
-                  <button onClick={() => handleRemove(m)} className="text-[#666] hover:text-red-400 text-[9px]">
-                    Remove
-                  </button>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {m.userId !== me?.id && (
+                    <button onClick={() => setReporting(m)} className="text-[#666] hover:text-[#f59e0b] text-[9px]">
+                      {t(locale, "report.member")}
+                    </button>
+                  )}
+                  {isOwner && m.role !== "owner" && (
+                    <button onClick={() => handleRemove(m)} className="text-[#666] hover:text-red-400 text-[9px]">
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -142,6 +156,14 @@ export function CollabPanel({ projectId, isOwner }: CollabPanelProps) {
             )}
           </div>
         </div>
+      )}
+
+      {reporting && (
+        <ReportDialog
+          title={tf(locale, "report.title.user", { user: reporting.username })}
+          target={{ category: "account", projectId, reportedUserId: reporting.userId }}
+          onClose={() => setReporting(null)}
+        />
       )}
     </div>
   );

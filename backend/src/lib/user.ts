@@ -9,6 +9,7 @@ export function toPublicUser(row: UserRow): UserPublic {
     role: row.role,
     bio: row.bio ?? "",
     status: row.status,
+    suspendedUntil: row.suspended_until ? row.suspended_until.toISOString() : null,
     createdAt: row.created_at.toISOString(),
     profileMeta: meta
       ? {

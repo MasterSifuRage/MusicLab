@@ -15,6 +15,7 @@ export interface UserRow {
   role: UserRole;
   bio: string | null;
   status: "Active" | "Banned";
+  suspended_until?: Date | null;
   created_at: Date;
   profile_meta?: ProfileMetaRow | null;
 }
@@ -37,6 +38,8 @@ export interface UserPublic {
   role: UserRole;
   bio?: string;
   status: "Active" | "Banned";
+  /** ISO time until which the account is suspended (null/absent = not suspended). */
+  suspendedUntil?: string | null;
   createdAt: string;
   profileMeta?: ProfileMetaRow;
 }
@@ -49,6 +52,8 @@ export interface ProjectRow {
   status: "Public" | "Private";
   state: ProjectState;
   version?: number;
+  takedown_at?: Date | null;
+  takedown_reason?: string | null;
   created_at: Date;
   updated_at: Date;
 }

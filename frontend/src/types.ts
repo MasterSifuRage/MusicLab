@@ -11,6 +11,8 @@ export interface User {
   role: UserRole;
   bio?: string;
   status: "Active" | "Banned";
+  /** API mode: ISO time until which the account is suspended. */
+  suspendedUntil?: string | null;
   createdAt: string;
   profileMeta?: ProfileMeta;
 }
@@ -107,6 +109,8 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   state: ProjectState;
+  /** API mode: set while a moderator has taken the project down (it can't be made Public). */
+  takedown?: { at: string; reason: string | null } | null;
 }
 
 export type ProjectMemberRole = "owner" | "editor" | "viewer";
@@ -139,6 +143,32 @@ export interface AdminReport {
   reason?: string;
   user: string;
   date: string;
+  /** API mode only: the rows the report points at, and who filed it. */
+  userId?: string | null;
+  projectId?: string | null;
+  reporter?: string | null;
+}
+
+/** What an admin can do about a report (API mode applies it for real). */
+export type ReportAction = "remove_content" | "warn" | "ban" | "suspend";
+
+export interface Takedown {
+  id: string;
+  name: string;
+  owner: string;
+  reason: string | null;
+  date: string;
+}
+
+export type NotificationType = "warning" | "takedown" | "restore" | "suspended" | "invite";
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  data: Record<string, string | null | undefined>;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface AdminLog {

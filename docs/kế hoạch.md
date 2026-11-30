@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 1a: log/export admin thật, server render có EQ/Reverb/Delay, xử lý file mất, gỡ dep thừa)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -84,7 +84,7 @@
 | 2 | Tạo dự án mới | ✅ | Nút **Create Project** → mở Editor | `projectService.create()` |
 | 3 | Danh sách dự án gần đây | ✅ | Tab **My Projects** | Xóa, đổi privacy |
 | 4 | Cài đặt Creator | ✅ | Tab **Settings** — snap grid, auto-scroll, **HQ waveform**, ngôn ngữ | `SettingsPanel.tsx` — lưu qua **Save Changes** |
-| 5 | Thông báo (mock) | ⚠️ | Icon chuông — dữ liệu giả | Đã gắn nhãn **Dữ liệu mẫu** (cả Trending trên Home); nối backend ở Nhóm 1b |
+| 5 | Thông báo (chuông) | ✅ | Chế độ API: thông báo thật (cảnh báo, gỡ/khôi phục dự án, khóa tài khoản, lời mời cộng tác); poll 60s, "Mark all read", bấm để mở link | `NotificationBell.tsx`, `/api/notifications`. Offline vẫn là dữ liệu mẫu có nhãn |
 | 6 | i18n sidebar + settings | ✅ | EN/VI trong Settings + nav | Home/Projects vẫn một phần tiếng Anh |
 | 7 | **Cài đặt theo tài khoản** | ❌ | Snap grid, privacy, … | `musiclab.settings` vẫn **chung** toàn máy (khác locale) |
 
@@ -211,11 +211,13 @@
 |---|-----------|------------|-----------|---------|
 | 1 | Overview thống kê | ✅ | `/admin` — users, projects, banned | |
 | 2 | Quản lý user (ban/unban) | ✅ | Tab Users | |
-| 3 | Báo cáo nội dung | ✅ | Tab Reports | Mock data + API |
+| 3 | Báo cáo nội dung & tài khoản | ✅ | Tab Reported Content — chỉ hiện báo cáo `open`; Take Action: gỡ dự án (Private + không Publish được, có nút Restore ở tab Taken Down), cảnh báo, ban, khóa 7 ngày (nút Lift ở tab Users); Dismiss | API: thật, báo cáo không bị xóa (`status` open/actioned/dismissed), ghi `admin_logs`. Offline: chỉ ghi log như cũ |
+| 3a | Gửi báo cáo (Creator) | ✅ | Editor → Help → "Report this project…" (người không phải owner) hoặc panel Collab → "Report" cạnh từng thành viên | `POST /api/reports`; chặn trùng (409), tự báo cáo, báo cáo admin |
+| 3b | Chặn tài khoản bị khóa/ban | ✅ | JWT còn hạn vẫn bị 403; socket collab đang mở bị đóng (4005); login hiện ngày hết khóa | `requireAuth` đọc `status`/`suspended_until` từ DB mỗi request |
 | 4 | System logs | ✅ | Tab Logs | |
 | 5 | Admin Settings | ✅ | Tab Settings — i18n, alerts | |
 | 6 | Sidebar thương hiệu **MusicLab** | ✅ | Logo ảnh + chữ MusicLab | Giống Creator (không còn chữ A đỏ) |
-| 7 | i18n Admin UI | ⚠️ | Settings đã EN/VI | Stats, reports, logs còn tiếng Anh |
+| 7 | i18n Admin UI | ⚠️ | Settings, Reports, Taken Down đã EN/VI | Stats, Users, Logs còn tiếng Anh (Nhóm 2) |
 | 8 | Ghi audit admin thật | ✅ | Log ghi **username admin thật** (API: tra DB theo JWT; offline: user đang đăng nhập) | `adminName()` trong `admin/routes.ts` |
 | 9 | Lọc System Logs | ✅ | Tab Logs → **Filter** (tìm chữ + chọn admin + Xóa lọc) | `SystemLogsView` |
 | 10 | Tải System Logs (CSV) | ✅ | Tab Logs → **Download Logs** — xuất đúng danh sách đang lọc | `lib/csv.ts` (BOM UTF-8, chống formula injection) |

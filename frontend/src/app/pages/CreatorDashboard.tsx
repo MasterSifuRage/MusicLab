@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Bell, Plus, Play, Trash2, Edit2, X, Loader2 } from "lucide-react";
+import { Plus, Play, Trash2, Edit2, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { SettingsPanel } from "../components/SettingsPanel";
+import { NotificationBell } from "../components/NotificationBell";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
 import { t } from "../../lib/i18n";
@@ -100,6 +101,7 @@ function ProjectsView({
   loading: boolean;
   onProjectAction: (action: "edit" | "delete", project: Project) => void;
 }) {
+  const locale = useLocaleStore((s) => s.locale);
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
@@ -137,6 +139,14 @@ function ProjectsView({
                   }`}>
                     {project.status}
                   </span>
+                  {project.takedown && (
+                    <span
+                      title={project.takedown.reason ?? undefined}
+                      className="ml-2 inline-block px-2 py-1 text-[10px] rounded-md font-medium border bg-[#e11d48]/10 text-[#e11d48] border-[#e11d48]/30"
+                    >
+                      {t(locale, "project.takenDown")}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 text-[#888888]">{timeAgo(project.updatedAt)}</td>
                 <td className="px-6 py-4">
@@ -183,7 +193,6 @@ export function CreatorDashboard() {
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showNotifPopup, setShowNotifPopup] = useState(false);
   const [actionPopup, setActionPopup] = useState<{ action: "edit" | "delete"; project: Project } | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -220,8 +229,13 @@ export function CreatorDashboard() {
       await projectService.remove(actionPopup.project.id);
       toast.success(`Deleted "${actionPopup.project.name}".`);
     } else {
-      await projectService.togglePrivacy(actionPopup.project.id);
-      toast.success("Privacy updated.");
+      try {
+        await projectService.togglePrivacy(actionPopup.project.id);
+        toast.success("Privacy updated.");
+      } catch (err) {
+        // e.g. 403 when a moderator has taken the project down
+        toast.error(err instanceof Error ? err.message : "Could not update privacy.");
+      }
     }
     setActionPopup(null);
     refresh();
@@ -255,39 +269,7 @@ export function CreatorDashboard() {
             {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
             {t(locale, "nav.createProject")}
           </button>
-          <div className="relative">
-            <button onClick={() => setShowNotifPopup(!showNotifPopup)} className="relative p-1 text-[#888888] hover:text-white transition-none hover:bg-[#333333] rounded-[2px]">
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-[2px] right-[2px] w-1.5 h-1.5 bg-[#e11d48] rounded-full border border-[#252526]" />
-            </button>
-
-            {showNotifPopup && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-[#252526] border border-[#3e3e42] rounded-xl shadow-2xl py-1 z-50 overflow-hidden text-[11px]">
-                <div className="px-3 py-2 border-b border-[#3e3e42] flex justify-between items-center bg-[#1e1e1e]">
-                  <span className="text-[#eeeeee] font-medium">
-                    Notifications
-                    <span className="ml-2 text-[9px] uppercase tracking-wider text-[#f59e0b] border border-[#f59e0b]/40 rounded px-1 py-0.5">
-                      {t(locale, "common.sampleData")}
-                    </span>
-                  </span>
-                  <button className="text-[10px] text-[#0ea5e9] hover:underline">Mark all read</button>
-                </div>
-                <div className="max-h-48 overflow-y-auto no-scrollbar">
-                  <div className="px-3 py-2 border-b border-[#3e3e42] hover:bg-[#2a2a2d] transition-colors cursor-pointer">
-                    <p className="text-[#eeeeee]">Your track "Summer Vibes" hit 1,000 plays!</p>
-                    <p className="text-[10px] text-[#888888] mt-0.5">2 hours ago</p>
-                  </div>
-                  <div className="px-3 py-2 border-b border-[#3e3e42] hover:bg-[#2a2a2d] transition-colors cursor-pointer bg-[#333333]/30">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9]" />
-                      <p className="text-[#eeeeee]">DJMaster liked your comment.</p>
-                    </div>
-                    <p className="text-[10px] text-[#888888] mt-0.5 ml-3">Yesterday</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <NotificationBell />
         </>
       }
     >
