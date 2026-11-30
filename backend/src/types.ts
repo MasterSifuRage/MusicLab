@@ -20,10 +20,24 @@ export interface UserRow {
   profile_meta?: ProfileMetaRow | null;
 }
 
+/** Per-account UI preferences, stored inside `profile_meta.settings`. */
+export interface UserSettings {
+  emailNotifications?: boolean;
+  defaultPrivacy?: "public" | "private";
+  snapToGrid?: boolean;
+  autoScroll?: boolean;
+  hqPreview?: boolean;
+  adminAlerts?: boolean;
+  compactTables?: boolean;
+  autoRefreshDashboard?: boolean;
+  enhancedAuditTrail?: boolean;
+}
+
 export interface ProfileMetaRow {
   avatarUrl?: string | null;
   coverUrl?: string | null;
   locale?: "en" | "vi";
+  settings?: UserSettings;
   labels?: {
     inspiredBy?: string[];
     talents?: string[];

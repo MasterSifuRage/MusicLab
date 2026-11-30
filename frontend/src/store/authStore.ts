@@ -3,6 +3,7 @@ import { authService } from "../services/auth";
 import { seedIfNeeded } from "../services/seed";
 import { isApiMode } from "../lib/api";
 import { imagesFromMeta } from "../lib/profileMeta";
+import { writeSettingsFor } from "../lib/session";
 import { useProfileImagesStore } from "./profileImagesStore";
 import { useLocaleStore } from "./localeStore";
 import type { User, UserRole, ProfileMeta } from "../types";
@@ -34,6 +35,12 @@ function syncLocale(user: User | null) {
   useLocaleStore.getState().initForUser(user);
 }
 
+/** API mode: the server copy of the account settings wins over the local cache. */
+function syncSettings(user: User) {
+  const settings = user.profileMeta?.settings;
+  if (isApiMode() && settings) writeSettingsFor(user.id, settings);
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   initialized: false,
@@ -41,7 +48,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   async init() {
     if (!isApiMode()) await seedIfNeeded();
     const user = await authService.getCurrentUser();
-    if (user) syncProfileImages(user);
+    if (user) {
+      syncProfileImages(user);
+      syncSettings(user);
+    }
     syncLocale(user);
     set({ user, initialized: true });
   },
@@ -49,6 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   async login(identifier, password) {
     const user = await authService.login(identifier, password);
     syncProfileImages(user);
+    syncSettings(user);
     syncLocale(user);
     set({ user });
     return user;
@@ -57,6 +68,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   async loginAs(role) {
     const user = await authService.loginAs(role);
     syncProfileImages(user);
+    syncSettings(user);
     syncLocale(user);
     set({ user });
     return user;
@@ -65,6 +77,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   async signup(email, username, password) {
     const user = await authService.signup({ email, username, password });
     syncProfileImages(user);
+    syncSettings(user);
     syncLocale(user);
     set({ user });
     return user;

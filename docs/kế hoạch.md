@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -86,7 +86,7 @@
 | 4 | Cài đặt Creator | ✅ | Tab **Settings** — snap grid, auto-scroll, **HQ waveform**, ngôn ngữ | `SettingsPanel.tsx` — lưu qua **Save Changes** |
 | 5 | Thông báo (chuông) | ✅ | Chế độ API: thông báo thật (cảnh báo, gỡ/khôi phục dự án, khóa tài khoản, lời mời cộng tác); poll 60s, "Mark all read", bấm để mở link | `NotificationBell.tsx`, `/api/notifications`. Offline vẫn là dữ liệu mẫu có nhãn |
 | 6 | i18n sidebar + settings | ✅ | EN/VI trong Settings + nav | Home/Projects vẫn một phần tiếng Anh |
-| 7 | **Cài đặt theo tài khoản** | ❌ | Snap grid, privacy, … | `musiclab.settings` vẫn **chung** toàn máy (khác locale) |
+| 7 | **Cài đặt theo tài khoản** | ✅ | Snap grid, auto-scroll, HQ waveform, privacy mặc định, tùy chọn Admin | API: `profile_meta.settings` (PATCH `/api/auth/me` merge, không ghi đè); offline: `musiclab.settings.<userId>`; key cũ chuyển cho user đầu tiên. `toPublicUser` đã trả `locale` và `settings` |
 
 ---
 
@@ -294,7 +294,7 @@ cd backend && npm run db:migrate
 | 🟡 Trung | Unit tests (auth, render, collab access) | ❌ | Bổ sung vào CI |
 | 🟡 Trung | i18n toàn bộ Music Editor | ❌ | UI editor ~100% tiếng Anh cứng |
 | 🟡 Trung | i18n Sign Up + Admin dashboard | ❌ | Trang còn thiếu locale |
-| 🟡 Trung | Cài đặt Creator/Admin **theo tài khoản** | ❌ | Giống locale — `session.ts` đang global |
+| 🟡 Trung | Cài đặt Creator/Admin **theo tài khoản** | ✅ | Xong ở nhóm 3 (`session.ts` theo user + `profile_meta.settings`) |
 | 🟡 Trung | Mời collab bằng username | ❌ | API chỉ nhận email |
 | 🟡 Trung | Humanize MIDI | ❌ | Piano Roll |
 | 🟢 Thấp | SMF Type 1 multi-track export | ❌ | MIDI nâng cao |

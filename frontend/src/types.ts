@@ -2,6 +2,8 @@
 // described in the architecture docs so the same shape can later be persisted
 // to a PostgreSQL JSONB column without changes.
 
+import type { AppSettings } from "./lib/session";
+
 export type UserRole = "guest" | "creator" | "admin";
 
 export interface User {
@@ -21,6 +23,8 @@ export interface ProfileMeta {
   avatarUrl?: string | null;
   coverUrl?: string | null;
   locale?: "en" | "vi";
+  /** Per-account UI preferences (synced to the server in API mode). */
+  settings?: Partial<AppSettings>;
   labels?: {
     inspiredBy: string[];
     talents: string[];

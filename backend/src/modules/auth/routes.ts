@@ -98,10 +98,23 @@ const profileLabelsSchema = z.object({
   genres: z.array(z.string().max(32)).max(20).optional(),
 });
 
+const settingsSchema = z.object({
+  emailNotifications: z.boolean().optional(),
+  defaultPrivacy: z.enum(["public", "private"]).optional(),
+  snapToGrid: z.boolean().optional(),
+  autoScroll: z.boolean().optional(),
+  hqPreview: z.boolean().optional(),
+  adminAlerts: z.boolean().optional(),
+  compactTables: z.boolean().optional(),
+  autoRefreshDashboard: z.boolean().optional(),
+  enhancedAuditTrail: z.boolean().optional(),
+});
+
 const profileMetaSchema = z.object({
   avatarUrl: z.string().max(400_000).nullable().optional(),
   coverUrl: z.string().max(800_000).nullable().optional(),
   locale: z.enum(["en", "vi"]).optional(),
+  settings: settingsSchema.optional(),
   labels: profileLabelsSchema.optional(),
 });
 
@@ -132,8 +145,18 @@ router.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
       values.push(patch.bio);
     }
     if (patch.profileMeta !== undefined) {
+      // Merge into the stored meta so a partial patch (e.g. only `settings`) never wipes other keys.
+      const { rows: cur } = await query<UserRow>(`SELECT profile_meta FROM users WHERE id = $1`, [req.user!.sub]);
+      const existing = cur[0]?.profile_meta ?? {};
+      const merged = {
+        ...existing,
+        ...patch.profileMeta,
+        ...(patch.profileMeta.settings
+          ? { settings: { ...(existing.settings ?? {}), ...patch.profileMeta.settings } }
+          : {}),
+      };
       fields.push(`profile_meta = $${i++}`);
-      values.push(patch.profileMeta);
+      values.push(merged);
     }
     if (fields.length === 0) {
       res.status(400).json({ error: "No fields to update" });

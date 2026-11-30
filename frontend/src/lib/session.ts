@@ -1,6 +1,7 @@
 // Lightweight localStorage helpers for the mock session + UI settings.
 
 const SESSION_KEY = "musiclab.session";
+/** Settings are stored per account under `musiclab.settings.<userId>`; the bare key is the old global one. */
 const SETTINGS_KEY = "musiclab.settings";
 
 export interface AppSettings {
@@ -37,17 +38,47 @@ export function setSessionUserId(id: string | null) {
   else localStorage.removeItem(SESSION_KEY);
 }
 
-export function getSettings(): AppSettings {
+function settingsKey(userId: string): string {
+  return `${SETTINGS_KEY}.${userId}`;
+}
+
+function parseSettings(raw: string | null): AppSettings | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
     return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return null;
   }
 }
 
-export function saveSettings(settings: AppSettings) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+/**
+ * Settings of the signed-in account. Signed out → defaults.
+ * The old single global key is handed to the first account that reads settings, then removed.
+ */
+export function getSettings(): AppSettings {
+  const userId = getSessionUserId();
+  if (!userId) return { ...DEFAULT_SETTINGS };
+  const own = parseSettings(localStorage.getItem(settingsKey(userId)));
+  if (own) return own;
+  const legacyRaw = localStorage.getItem(SETTINGS_KEY);
+  const legacy = parseSettings(legacyRaw);
+  if (legacy && legacyRaw) {
+    localStorage.setItem(settingsKey(userId), legacyRaw);
+    localStorage.removeItem(SETTINGS_KEY);
+    return legacy;
+  }
+  return { ...DEFAULT_SETTINGS };
+}
+
+/** Write settings for a specific account (used to hydrate from the server after login). */
+export function writeSettingsFor(userId: string, settings: Partial<AppSettings>) {
+  const merged = { ...DEFAULT_SETTINGS, ...settings };
+  localStorage.setItem(settingsKey(userId), JSON.stringify(merged));
   window.dispatchEvent(new Event("musiclab-settings"));
+}
+
+export function saveSettings(settings: AppSettings) {
+  const userId = getSessionUserId();
+  if (!userId) return;
+  writeSettingsFor(userId, settings);
 }

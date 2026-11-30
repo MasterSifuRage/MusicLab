@@ -90,7 +90,7 @@ Sidebar (mọi trang Creator): **Home**, **Library**, **My Projects**, **Setting
 
 ### 3.3. Creator Settings — `/dashboard?tab=settings`
 
-Lưu bằng **Save Changes**. Ngôn ngữ lưu theo tài khoản (`profile_meta.locale` khi có API, và `localStorage` theo user). Các mục còn lại nằm chung một key `musiclab.settings` trên máy, không theo từng user.
+Lưu bằng **Save Changes**. Ngôn ngữ lưu theo tài khoản (`profile_meta.locale` khi có API, và `localStorage` theo user). Các mục còn lại (snap grid, auto-scroll, HQ waveform, privacy mặc định, và các tùy chọn Admin) cũng lưu **theo từng tài khoản**: khi có API ghi vào `profile_meta.settings` trên server (đăng nhập máy khác vẫn giữ), còn offline lưu ở `localStorage` key `musiclab.settings.<userId>`. Cài đặt cũ dùng chung toàn máy được chuyển cho tài khoản đầu tiên mở Settings rồi xóa.
 
 | Mục trên UI | Có tác dụng thật |
 |-------------|------------------|

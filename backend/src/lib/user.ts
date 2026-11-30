@@ -15,6 +15,8 @@ export function toPublicUser(row: UserRow): UserPublic {
       ? {
           avatarUrl: meta.avatarUrl ?? null,
           coverUrl: meta.coverUrl ?? null,
+          locale: meta.locale,
+          settings: meta.settings,
           labels: meta.labels
             ? {
                 inspiredBy: meta.labels.inspiredBy ?? [],

@@ -4,6 +4,7 @@ import {
   Bell, Globe, Lock, Sliders, User, Shield, RefreshCw, Table2, Mail,
 } from "lucide-react";
 import { useState, type ElementType, type ReactNode } from "react";
+import { isApiMode } from "../../lib/api";
 import { getSettings, saveSettings, type AppSettings } from "../../lib/session";
 import { t, type Locale } from "../../lib/i18n";
 import { withProfileLocale } from "../../lib/profileMeta";
@@ -92,8 +93,16 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
 
-  const apply = () => {
+  const apply = async () => {
     saveSettings(settings);
+    if (user && isApiMode()) {
+      try {
+        await updateProfile({ profileMeta: { settings } });
+      } catch {
+        toast.error(t(locale, "settings.saveError"));
+        return;
+      }
+    }
     toast.success(t(locale, "settings.saved"));
   };
 
