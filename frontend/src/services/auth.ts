@@ -2,7 +2,7 @@ import { apiFetch, isApiMode, setToken } from "../lib/api";
 import { getDB } from "../lib/db";
 import { uid } from "../lib/id";
 import { getSessionUserId, setSessionUserId } from "../lib/session";
-import type { User, ProfileMeta } from "../types";
+import type { User, UserRole, ProfileMeta } from "../types";
 
 export type ProfileUpdate = Partial<Pick<User, "username" | "email" | "bio">> & {
   profileMeta?: ProfileMeta;

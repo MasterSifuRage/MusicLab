@@ -1,7 +1,14 @@
 import { apiFetch, isApiMode } from "../lib/api";
 import { getDB } from "../lib/db";
 import { uid } from "../lib/id";
+import { authService } from "./auth";
 import type { AdminLog, AdminReport, User } from "../types";
+
+/** Username of the signed-in admin, used as the actor in offline audit logs. */
+async function currentAdminName(): Promise<string> {
+  const me = await authService.getCurrentUser();
+  return me?.username ?? "Admin";
+}
 
 export const adminService = {
   async listUsers(): Promise<User[]> {
@@ -43,7 +50,7 @@ export const adminService = {
     await db.put("users", user);
     await this.addLog(
       `User '${user.username}' was ${status === "Banned" ? "banned" : "re-enabled"}`,
-      "Admin"
+      await currentAdminName()
     );
   },
 
@@ -72,17 +79,24 @@ export const adminService = {
     }
     const db = await getDB();
     const all = await db.getAll("logs");
-    return all.reverse();
+    // Newest first. Seeded entries have no timestamp, so they sink below dated ones.
+    return all.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   },
 
-  async addLog(action: string, admin: string): Promise<void> {
+  /**
+   * Offline only. In API mode the server writes audit logs itself (with the real
+   * admin username taken from the JWT), so there is nothing to do here.
+   */
+  async addLog(action: string, admin?: string): Promise<void> {
     if (isApiMode()) return;
     const db = await getDB();
+    const now = new Date();
     const log: AdminLog = {
       id: uid("log_"),
       action,
-      admin,
-      time: new Date().toLocaleString(),
+      admin: admin ?? (await currentAdminName()),
+      time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      createdAt: now.toISOString(),
     };
     await db.put("logs", log);
   },

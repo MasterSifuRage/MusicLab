@@ -42,6 +42,8 @@ export interface Asset {
   sampleId?: string;
   /** Loop length in beats, when the asset is a musical loop. */
   loopBeats?: number;
+  /** API mode: the DB row exists but the file is gone from the server's disk. */
+  missing?: boolean;
 }
 
 export type ClipType = "audio" | "midi";
@@ -143,5 +145,8 @@ export interface AdminLog {
   id: string;
   action: string;
   admin: string;
+  /** Short display time (e.g. "03:15 PM"). */
   time: string;
+  /** ISO timestamp, used for the full date in the enhanced audit trail and CSV export. */
+  createdAt?: string;
 }

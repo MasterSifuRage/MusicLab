@@ -32,7 +32,15 @@ router.get("/users", async (_req, res, next) => {
   }
 });
 
-router.patch("/users/:id/status", async (req, res, next) => {
+/** Username of the admin performing the action (JWT only carries the id). */
+async function adminName(req: AuthRequest): Promise<string> {
+  const { rows } = await query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [
+    req.user!.sub,
+  ]);
+  return rows[0]?.username ?? "Admin";
+}
+
+router.patch("/users/:id/status", async (req: AuthRequest, res, next) => {
   try {
     const status = req.body.status === "Banned" ? "Banned" : "Active";
     const { rows } = await query<UserRow>(`SELECT * FROM users WHERE id = $1`, [req.params.id]);
@@ -48,7 +56,7 @@ router.patch("/users/:id/status", async (req, res, next) => {
     await query(`INSERT INTO admin_logs (id, action, admin) VALUES ($1, $2, $3)`, [
       uid("log_"),
       `User '${rows[0].username}' was ${status === "Banned" ? "banned" : "re-enabled"}`,
-      "Admin",
+      await adminName(req),
     ]);
     const updated = await query<UserRow>(`SELECT * FROM users WHERE id = $1`, [req.params.id]);
     res.json({ user: toPublicUser(updated.rows[0]) });
@@ -82,7 +90,8 @@ router.delete("/reports/:id", async (req, res, next) => {
 router.get("/logs", async (_req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT id, action, admin, TO_CHAR(created_at, 'HH12:MI AM') AS time
+      `SELECT id, action, admin, TO_CHAR(created_at, 'HH12:MI AM') AS time,
+              created_at AS "createdAt"
        FROM admin_logs ORDER BY created_at DESC LIMIT 100`
     );
     res.json({ logs: rows });

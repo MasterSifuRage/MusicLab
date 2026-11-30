@@ -213,7 +213,10 @@ Upgrade DB hoặc tài khoản để tạo thêm instance (trả phí).
 
 ### Upload Library báo lỗi sau redeploy
 
-- Bình thường trên free tier (disk tạm). Demo: upload lại file.
+- Bình thường trên free tier (disk tạm): sau mỗi redeploy/sleep dài, **bản ghi trong DB vẫn còn nhưng file vật lý đã mất**.
+- Ứng dụng xử lý như sau: Library hiển thị nhãn **"File missing / Mất file"** cạnh asset; tải/nghe thử trả HTTP **410** (`code: "file_missing"`) với thông báo "Hãy tải lên lại"; tải file render đã hết hạn cũng trả 410 → "Hãy xuất lại". Clip tham chiếu asset mất sẽ im lặng khi phát.
+- Cách xử lý khi demo: upload lại file (nên **upload lại ngay trước buổi demo**), hoặc xóa asset cũ.
+- Giải pháp lâu dài: lưu file lên S3/R2 (nằm trong backlog), hoặc gắn Render Persistent Disk (trả phí) vào `UPLOAD_DIR`/`RENDER_DIR`.
 
 ---
 

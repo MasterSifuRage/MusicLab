@@ -20,6 +20,7 @@ const trendingTracks = [
 ];
 
 function HomeView({ projects, username }: { projects: Project[]; username: string }) {
+  const locale = useLocaleStore((s) => s.locale);
   return (
     <div className="p-6">
       <h1 className="text-[18px] text-[#eeeeee] mb-1 font-medium">Hello, {username}</h1>
@@ -65,7 +66,12 @@ function HomeView({ projects, username }: { projects: Project[]; username: strin
       </section>
 
       <section>
-        <h2 className="text-[12px] text-[#888888] mb-4 font-medium uppercase tracking-wider">Explore Trending Tracks</h2>
+        <h2 className="text-[12px] text-[#888888] mb-4 font-medium uppercase tracking-wider flex items-center gap-2">
+          Explore Trending Tracks
+          <span className="text-[9px] normal-case tracking-wider text-[#f59e0b] border border-[#f59e0b]/40 rounded px-1 py-0.5">
+            {t(locale, "common.sampleData")}
+          </span>
+        </h2>
         <div className="space-y-2">
           {trendingTracks.map((track) => (
             <div key={track.id} className="flex items-center gap-4 bg-[#252526] p-3 rounded-xl hover:bg-[#2a2a2d] transition-colors border border-[#3e3e42] shadow-sm">
@@ -258,7 +264,12 @@ export function CreatorDashboard() {
             {showNotifPopup && (
               <div className="absolute right-0 top-full mt-2 w-64 bg-[#252526] border border-[#3e3e42] rounded-xl shadow-2xl py-1 z-50 overflow-hidden text-[11px]">
                 <div className="px-3 py-2 border-b border-[#3e3e42] flex justify-between items-center bg-[#1e1e1e]">
-                  <span className="text-[#eeeeee] font-medium">Notifications</span>
+                  <span className="text-[#eeeeee] font-medium">
+                    Notifications
+                    <span className="ml-2 text-[9px] uppercase tracking-wider text-[#f59e0b] border border-[#f59e0b]/40 rounded px-1 py-0.5">
+                      {t(locale, "common.sampleData")}
+                    </span>
+                  </span>
                   <button className="text-[10px] text-[#0ea5e9] hover:underline">Mark all read</button>
                 </div>
                 <div className="max-h-48 overflow-y-auto no-scrollbar">

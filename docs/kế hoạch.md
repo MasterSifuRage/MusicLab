@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-06-18 (hqPreview → waveform buckets, `lib/waveform.ts`)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Nhóm 1a: log/export admin thật, server render có EQ/Reverb/Delay, xử lý file mất, gỡ dep thừa)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -41,7 +41,7 @@
 | Thành phần | Đặc tả ban đầu | Thực tế triển khai | Trạng thái |
 |------------|----------------|---------------------|------------|
 | Frontend | React + Tailwind | React 18 + Vite 6 + Tailwind v4 + Zustand | ✅ |
-| Audio Engine | Web Audio API + Wavesurfer.js + Tone.js | **Web Audio API thuần** + waveform SVG tùy chỉnh (`getClipPeaks`, `lib/waveform.ts`) | ⚠️ Không dùng Wavesurfer/Tone; timeline đủ dùng không cần Wavesurfer |
+| Audio Engine | Web Audio API + Wavesurfer.js + Tone.js | **Web Audio API thuần** + waveform SVG tùy chỉnh (`getClipPeaks`, `lib/waveform.ts`) | ⚠️ Không dùng Wavesurfer/Tone (đã gỡ khỏi `package.json`); timeline đủ dùng không cần Wavesurfer |
 | Backend | Node.js + Express modular | Express + TypeScript, modules: auth/projects/assets/admin/render/collab | ✅ |
 | Database | PostgreSQL + JSONB | `project_state`, `profile_meta`, assets, members, render_jobs | ✅ |
 | Queue | Redis + BullMQ | BullMQ worker + fallback inline khi không có Redis | ✅ |
@@ -84,7 +84,7 @@
 | 2 | Tạo dự án mới | ✅ | Nút **Create Project** → mở Editor | `projectService.create()` |
 | 3 | Danh sách dự án gần đây | ✅ | Tab **My Projects** | Xóa, đổi privacy |
 | 4 | Cài đặt Creator | ✅ | Tab **Settings** — snap grid, auto-scroll, **HQ waveform**, ngôn ngữ | `SettingsPanel.tsx` — lưu qua **Save Changes** |
-| 5 | Thông báo (mock) | ⚠️ | Icon chuông — dữ liệu giả | Chưa nối backend |
+| 5 | Thông báo (mock) | ⚠️ | Icon chuông — dữ liệu giả | Đã gắn nhãn **Dữ liệu mẫu** (cả Trending trên Home); nối backend ở Nhóm 1b |
 | 6 | i18n sidebar + settings | ✅ | EN/VI trong Settings + nav | Home/Projects vẫn một phần tiếng Anh |
 | 7 | **Cài đặt theo tài khoản** | ❌ | Snap grid, privacy, … | `musiclab.settings` vẫn **chung** toàn máy (khác locale) |
 
@@ -102,6 +102,7 @@
 | 6 | Enforce quota khi upload | ✅ | API trả 413 nếu vượt; offline cũng chặn | `assets/routes.ts` |
 | 7 | Tính duration khi upload (API) | ✅ | Tự decode bằng `audio-decode` | |
 | 8 | i18n Library | ⚠️ | Một số nhãn đã i18n | Chưa phủ hết UI |
+| 9 | Báo **file mất** (API) | ✅ | Nhãn "File missing" cạnh asset; nghe/tải báo "Hãy tải lên lại" | `GET /assets` trả `missing`; download 410 `file_missing` — do disk ephemeral trên Render |
 
 ---
 
@@ -159,6 +160,7 @@
 | 6 | **Reverb** (wet 0–100%) | ✅ | Nút Reverb strip hoặc slider Effects | Shared convolver |
 | 7 | **Delay** (wet 0–100%) | ✅ | Nút Delay strip (tím) hoặc slider Effects | Tape feedback ~dotted 8th |
 | 8 | FX khi export WAV offline | ✅ | Reverb + Delay có trong `renderToWav()` | |
+| 9 | FX khi **server render** | ✅ | EQ + Reverb + Delay giống bản local | `backend/src/audio/fx.ts` (biquad RBJ, FFT convolution, feedback delay); tail 2.5s (+1.8s nếu có delay) |
 | 9 | Compressor / Limiter track | ❌ | — | Chỉ master limiter nhẹ |
 
 ---
@@ -171,7 +173,7 @@
 | 2 | Server render (API mode) | ✅ | Export → Server Render | BullMQ queue |
 | 3 | Worker riêng (Docker prod) | ✅ | Container `worker` trong `docker-compose.prod.yml` | `EMBEDDED_WORKER=false` |
 | 4 | Render inline (không Redis) | ✅ | Tự chạy trên API server | Dev local OK |
-| 5 | Download file render | ✅ | Poll job → tải WAV | `modules/render/` |
+| 5 | Download file render | ✅ | Poll job → tải WAV | `modules/render/`; file đã mất → 410 + thông báo "xuất lại" |
 
 ---
 
@@ -214,7 +216,12 @@
 | 5 | Admin Settings | ✅ | Tab Settings — i18n, alerts | |
 | 6 | Sidebar thương hiệu **MusicLab** | ✅ | Logo ảnh + chữ MusicLab | Giống Creator (không còn chữ A đỏ) |
 | 7 | i18n Admin UI | ⚠️ | Settings đã EN/VI | Stats, reports, logs còn tiếng Anh |
-| 8 | Ghi audit admin thật | ⚠️ | Log ghi cứng `"Admin"` | Chưa lấy username JWT |
+| 8 | Ghi audit admin thật | ✅ | Log ghi **username admin thật** (API: tra DB theo JWT; offline: user đang đăng nhập) | `adminName()` trong `admin/routes.ts` |
+| 9 | Lọc System Logs | ✅ | Tab Logs → **Filter** (tìm chữ + chọn admin + Xóa lọc) | `SystemLogsView` |
+| 10 | Tải System Logs (CSV) | ✅ | Tab Logs → **Download Logs** — xuất đúng danh sách đang lọc | `lib/csv.ts` (BOM UTF-8, chống formula injection) |
+| 11 | Export Users (CSV) | ✅ | Tab Users → **Export Users** — theo ô tìm kiếm | |
+| 12 | Compact Tables / Auto-refresh 60s / Enhanced audit trail | ✅ | Admin Settings → bật/tắt → **Save Changes** | Bảng gọn; Overview tự reload; log hiện đủ ngày giờ |
+| 13 | Email Notifications / Admin Alerts | ⚠️ | Công tắc bị khóa, nhãn "Chưa khả dụng" | Chưa có SMTP — ngoài phạm vi hiện tại |
 
 ---
 
@@ -232,7 +239,8 @@
 | 8 | Object storage S3/R2 | ❌ | Upload lưu local disk | Railway ephemeral warning trong docs |
 | 9 | Unit / E2E tests | ❌ | — | Phase 4 |
 | 10 | Rate limit / Helmet | ❌ | — | Bảo mật production |
-| 11 | Git — commit & push repo | ❌ | — | Phần lớn code vẫn **untracked** trên máy local |
+| 11 | Git — commit & push repo | ✅ | Repo trên GitHub, nhánh `deploy` | Đang làm backlog trên nhánh `feature/backlog` (chưa push) |
+| 12 | Cảnh báo disk ephemeral (Render free) | ✅ | `deploy/RENDER.md` — mục "Upload Library báo lỗi sau redeploy" | Upload lại file trước demo |
 
 ---
 
@@ -279,7 +287,6 @@ cd backend && npm run db:migrate
 
 | Ưu tiên | Hạng mục | Trạng thái | Ghi chú |
 |---------|----------|------------|---------|
-| 🔴 Cao | Git commit & push toàn bộ repo | ❌ | `.gitignore`, CI, frontend, backend chưa vào git |
 | 🔴 Cao | HTTPS Certbot + nginx TLS | ❌ | Production VPS |
 | 🔴 Cao | S3/R2 cho upload, render, avatar/cover | ❌ | Tránh mất file; thay base64 `profile_meta` |
 | 🟡 Trung | Unit tests (auth, render, collab access) | ❌ | Bổ sung vào CI |
@@ -289,7 +296,6 @@ cd backend && npm run db:migrate
 | 🟡 Trung | Mời collab bằng username | ❌ | API chỉ nhận email |
 | 🟡 Trung | Humanize MIDI | ❌ | Piano Roll |
 | 🟢 Thấp | SMF Type 1 multi-track export | ❌ | MIDI nâng cao |
-| 🟢 Thấp | Gỡ dep thừa `tone`, `wavesurfer.js` | ❌ | Không import; waveform timeline đã tự vẽ — Wavesurfer chỉ hữu ích nếu làm preview Library full-width |
 | 🟢 Thấp | Quên mật khẩu / 2FA | ❌ | Auth nâng cao |
 | 🟢 Thấp | Compressor / thêm FX | ❌ | Mixer |
 | 🟢 Thấp | Conflict OT/CRDT cho collab | ❌ | Hiện last-write-wins |
@@ -308,10 +314,10 @@ MusicLab/
 │       ├── audio/              # AudioEngine, midiIo, quantize, synth
 │       ├── store/              # authStore, editorStore, collabStore, localeStore
 │       ├── services/           # auth, projects, assets, collab, render
-│       └── lib/                # api, i18n, session, waveform, dashboardNav, profileMeta, imageUpload
+│       └── lib/                # api, i18n, session, useAppSettings, csv, waveform, dashboardNav, profileMeta, imageUpload
 ├── backend/src/
 │   ├── modules/            # auth, projects, assets, admin, render, collab
-│   ├── audio/              # mixer (server render)
+│   ├── audio/              # mixer, fx (EQ/reverb/delay) cho server render
 │   ├── worker/             # BullMQ render worker
 │   └── db/schema.sql       # PostgreSQL schema
 ├── docs/                   # Đặc tả nghiệp vụ & kế hoạch (folder này)

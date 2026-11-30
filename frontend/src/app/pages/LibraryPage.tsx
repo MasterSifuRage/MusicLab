@@ -53,8 +53,12 @@ export function LibraryPage() {
       await audioEngine.previewAsset(asset.id, data);
       setPlayingId(asset.id);
       window.setTimeout(() => setPlayingId((p) => (p === asset.id ? null : p)), Math.max(500, asset.duration * 1000));
-    } catch {
-      toast.error("Could not play this file.");
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status === 410
+          ? t(locale, "library.fileMissing")
+          : "Could not play this file."
+      );
     }
   };
 
@@ -100,8 +104,10 @@ export function LibraryPage() {
       a.download = asset.name;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      toast.error("Download failed.");
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.status === 410 ? t(locale, "library.fileMissing") : "Download failed."
+      );
     }
   };
 
@@ -191,6 +197,14 @@ export function LibraryPage() {
                         {playingId === asset.id ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-0.5" />}
                       </button>
                       <span className={`text-[#eeeeee] font-mono tracking-tight ${playingId === asset.id ? "text-[#0ea5e9]" : ""}`}>{asset.name}</span>
+                      {asset.missing && (
+                        <span
+                          title={t(locale, "library.fileMissing")}
+                          className="text-[9px] uppercase tracking-wider text-[#e11d48] border border-[#e11d48]/40 bg-[#e11d48]/10 rounded px-1.5 py-0.5"
+                        >
+                          {t(locale, "library.missingBadge")}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-[#cccccc] font-mono">{formatDuration(asset.duration)}</td>

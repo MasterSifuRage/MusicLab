@@ -78,8 +78,8 @@ Sidebar (mọi trang Creator): **Home**, **Library**, **My Projects**, **Setting
 
 - Lời chào theo username.
 - **Recent Projects:** tối đa 3 dự án, thẻ màu cover, thời điểm sửa, bấm vào mở Editor. Trống thì nút tạo dự án đầu tiên.
-- **Explore Trending Tracks:** ba bài cố định (Midnight Dreams, Electric Soul, Urban Jungle). Nút play và số lượt nghe là dữ liệu giả, không phát nhạc.
-- Góc phải: chuông thông báo (danh sách giả, “Mark all read” không nối server) và nút **+** tạo dự án.
+- **Explore Trending Tracks:** ba bài cố định (Midnight Dreams, Electric Soul, Urban Jungle). Nút play và số lượt nghe là dữ liệu giả, không phát nhạc. Mục này có nhãn **Dữ liệu mẫu / Sample data**.
+- Góc phải: chuông thông báo (danh sách giả, có nhãn **Dữ liệu mẫu**, “Mark all read” không nối server) và nút **+** tạo dự án.
 
 ### 3.2. My Projects — `/dashboard?tab=projects`
 
@@ -95,7 +95,7 @@ Lưu bằng **Save Changes**. Ngôn ngữ lưu theo tài khoản (`profile_meta.
 | Mục trên UI | Có tác dụng thật |
 |-------------|------------------|
 | Interface Language EN/VI | Có — Landing, Login, sidebar, Settings, Profile, một phần Library |
-| Email Notifications | Chỉ lưu công tắc. Không gửi email |
+| Email Notifications | Công tắc bị khóa, nhãn “Chưa khả dụng / Not available yet” (chưa có SMTP) |
 | Default privacy Public/Private | Có khi bấm tạo dự án từ Dashboard |
 | Snap to grid | Có khi kéo clip trong Editor |
 | Auto-scroll playhead | Có khi đang phát |
@@ -156,7 +156,7 @@ Giao diện kiểu DAW, toàn màn hình, chữ tiếng Anh cứng (chưa i18n).
 **Export**
 
 - **Local:** mix trong trình duyệt (`OfflineAudioContext`) ra WAV, có EQ, reverb, delay.
-- **Server** (chỉ API): lưu dự án, xếp job, poll tiến độ, tải WAV. Có Redis thì BullMQ; không có thì render ngay trên API. Bản render server trộn volume, pan, mute/solo, sample và MIDI; không áp EQ/reverb/delay như bản local.
+- **Server** (chỉ API): lưu dự án, xếp job, poll tiến độ, tải WAV. Có Redis thì BullMQ; không có thì render ngay trên API. Bản render server trộn volume, pan, mute/solo, sample và MIDI, và áp EQ (+4 dB @ 1.2 kHz), reverb, delay giống bản local (`backend/src/audio/fx.ts`); khi có delay, file dài thêm 1.8 s cho phần đuôi. Nếu file render đã bị xóa khỏi disk (Render free tier), tải về trả 410 và báo “xuất lại”.
 
 **Publish:** nếu đang Private thì đảo thành Public, rồi lưu. Toast “Published to your public feed” — không có trang feed công khai thật.
 
@@ -182,35 +182,38 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 ### 4.1. Overview — `/admin`
 
 - Ba số: tổng user, số dự án, số tài khoản Banned (API đếm thật; offline đếm IndexedDB).
-- Không tự làm mới theo công tắc Settings (công tắc đó chỉ được lưu, chưa được Overview đọc).
+- **Auto-refresh Dashboard** bật (mặc định) thì Overview tải lại số liệu và log mỗi 60 giây; tắt thì chỉ tải một lần.
 
 ### 4.2. User Management — `/admin?tab=users`
 
 - Bảng user, ô tìm.
 - Ban / mở khóa Creator. Không ban được tài khoản admin.
-- API ghi `admin_logs`. Tên admin trong log luôn là chuỗi `"Admin"`, không lấy username từ JWT.
+- API ghi `admin_logs` với **username admin thật** (tra DB theo id trong JWT). Offline ghi username của người đang đăng nhập.
+- Nút **Export Users** tải file CSV (UTF-8, mở được trong Excel) gồm Username, Email, Role, Status của danh sách đang hiển thị (theo ô tìm).
+- **Compact Tables** bật thì các dòng bảng user và log được thu gọn.
 
 ### 4.3. Reported Content — `/admin?tab=reports`
 
 - Hai tab: content và account.
 - Dữ liệu từ bảng `admin_reports` (seed mẫu khi chạy API) hoặc IndexedDB.
-- **Take action:** “Removed reported track”, “Issued warning”, “Banned account”, “Suspended account 7 days” — ghi một dòng log và đóng báo cáo trên UI. Không gỡ track thật, không khóa 7 ngày thật, không ban user từ nút này (ban user nằm ở tab Users).
+- **Take action:** “Removed reported track”, “Issued warning”, “Banned account”, “Suspended account 7 days” — offline ghi một dòng log; ở chế độ API hiện chưa ghi log (sẽ có khi làm backend kiểm duyệt). Báo cáo được đóng trên UI. Không gỡ track thật, không khóa 7 ngày thật, không ban user từ nút này (ban user nằm ở tab Users).
 - Dismiss xóa report.
 
 ### 4.4. System Logs — `/admin?tab=logs`
 
-- Tối đa 100 log mới nhất, giờ dạng `HH:MI AM`.
-- Nút Filter không lọc. Nút export chỉ toast “Logs exported.”, không tải file.
+- Tối đa 100 log mới nhất, giờ dạng `HH:MI AM`. Khi bật **Enhanced audit trail**, mỗi dòng hiện đủ ngày và giờ.
+- **Filter:** mở thanh lọc gồm ô tìm (theo hành động hoặc admin), danh sách chọn admin, nút Xóa lọc và bộ đếm `đang hiển thị/tổng`.
+- **Download Logs:** tải CSV (Time, Admin, Action) đúng với danh sách đang lọc.
 
 ### 4.5. Admin Settings — `/admin?tab=settings`
 
 | Mục trên UI | Thực tế |
 |-------------|---------|
 | Ngôn ngữ EN/VI | Có, lưu theo tài khoản |
-| Admin Alerts | Công tắc lưu local (`emailNotifications`). Không gửi email |
-| Compact Tables | Lưu local, bảng user/log không đọc giá trị này |
-| Auto-refresh Dashboard | Lưu local, Overview không tự reload |
-| Enhanced audit trail | Lưu local, log không đổi cách ghi |
+| Admin Alerts | Công tắc bị khóa, nhãn “Chưa khả dụng” (chưa có SMTP) |
+| Compact Tables | Có — bảng user và log gọn hơn |
+| Auto-refresh Dashboard | Có — Overview tải lại mỗi 60 giây |
+| Enhanced audit trail | Có — log hiện đủ ngày giờ (cả file CSV dùng mốc ISO nếu có) |
 
 ---
 
@@ -229,17 +232,15 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 | Hạng mục | Trạng thái |
 |----------|------------|
 | Quên mật khẩu | Link chết (`#`) |
-| Thông báo chuông | Danh sách giả |
-| Trending tracks trên Home | Danh sách giả, nút play không phát |
+| Thông báo chuông | Danh sách giả (có nhãn Dữ liệu mẫu) |
+| Trending tracks trên Home | Danh sách giả (có nhãn Dữ liệu mẫu), nút play không phát |
 | Arm (R) trên track | Chỉ đổi trạng thái, chưa ghi âm |
 | Mời cộng tác bằng username | API chỉ nhận email |
 | Humanize MIDI, export SMF nhiều track | Chưa có |
 | Compressor / limiter từng track | Chỉ có limiter nhẹ trên master khi render server |
 | Xung đột cộng tác OT/CRDT | Last-write theo version |
-| Email thông báo, cảnh báo admin | Công tắc lưu local |
-| Compact table, auto-refresh, audit trail | Công tắc lưu local, màn hình không dùng |
+| Email thông báo, cảnh báo admin | Công tắc bị khóa “Chưa khả dụng” |
 | Feed sau Publish | Chỉ đổi Public và toast |
-| Filter / export log Admin | Nút không xuất file |
 | Ban 7 ngày / gỡ track từ report | Chỉ ghi log |
 | 2FA, rate limit, Helmet, S3, HTTPS template | Chưa có trong app |
 
@@ -251,4 +252,4 @@ Sidebar: **Overview**, **User Management**, **Reported Content**, **System Logs*
 
 **Creator** quản lý dự án, upload và nghe thư viện (quota 500 MB), làm nhạc trên timeline đa track (cắt, ghép, kéo, MIDI, mixer EQ/reverb/delay), xuất WAV trên máy hoặc trên server, sửa hồ sơ, đổi ngôn ngữ. Khi có API thì mời người khác bằng email và thấy con trỏ đồng đội.
 
-**Admin** xem thống kê, khóa/mở Creator, xử lý báo cáo mẫu và xem log. Một số nút (lọc log, xuất log, hành động trên report, vài công tắc Settings) chỉ có mặt trên giao diện, chưa đổi dữ liệu nghiệp vụ tương ứng.
+**Admin** xem thống kê (tự làm mới), khóa/mở Creator, xuất danh sách user, lọc và tải log CSV, xử lý báo cáo mẫu. Hành động trên report (gỡ track, cảnh báo, ban/khóa 7 ngày) và email vẫn chưa đổi dữ liệu nghiệp vụ thật.

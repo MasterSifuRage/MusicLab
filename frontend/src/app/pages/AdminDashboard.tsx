@@ -1,23 +1,40 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Search, Ban, CheckCircle, Loader2, AlertTriangle } from "lucide-react";
+import { Search, Ban, CheckCircle, Loader2, AlertTriangle, X } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { useLocaleStore } from "../../store/localeStore";
 import { t } from "../../lib/i18n";
 import { adminSidebarLinks } from "../../lib/dashboardNav";
+import { csvFilename, downloadCsv, toCsv } from "../../lib/csv";
+import { useAppSettings } from "../../lib/useAppSettings";
 import { adminService } from "../../services/admin";
 import type { AdminLog, AdminReport, User } from "../../types";
 
+const AUTO_REFRESH_MS = 60_000;
+
+/** With "Enhanced audit trail" on, show the full date + time instead of just the clock time. */
+function logTime(log: AdminLog, enhanced: boolean): string {
+  if (enhanced && log.createdAt) return new Date(log.createdAt).toLocaleString();
+  return log.time;
+}
+
 function OverviewView() {
+  const settings = useAppSettings();
   const [stats, setStats] = useState({ totalUsers: 0, activeProjects: 0, bannedAccounts: 0 });
   const [logs, setLogs] = useState<AdminLog[]>([]);
 
   useEffect(() => {
-    adminService.stats().then(setStats);
-    adminService.listLogs().then(setLogs);
-  }, []);
+    const load = () => {
+      adminService.stats().then(setStats);
+      adminService.listLogs().then(setLogs);
+    };
+    load();
+    if (settings.autoRefreshDashboard === false) return;
+    const timer = window.setInterval(load, AUTO_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [settings.autoRefreshDashboard]);
 
   const cards = [
     { label: "Total Users", value: stats.totalUsers.toLocaleString(), color: "#3b82f6" },
@@ -52,7 +69,7 @@ function OverviewView() {
                   <p className="text-[#cccccc] text-[12px]">{log.action}</p>
                   <p className="text-[#666666] text-[10px] mt-1">{log.admin}</p>
                 </div>
-                <span className="text-[#888888] text-[10px]">{log.time}</span>
+                <span className="text-[#888888] text-[10px]">{logTime(log, Boolean(settings.enhancedAuditTrail))}</span>
               </div>
             ))}
           </div>
@@ -71,6 +88,8 @@ function OverviewView() {
 }
 
 function UserManagementView({ query }: { query: string }) {
+  const locale = useLocaleStore((s) => s.locale);
+  const settings = useAppSettings();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -94,18 +113,32 @@ function UserManagementView({ query }: { query: string }) {
     (u) => u.username.toLowerCase().includes(query.toLowerCase()) || u.email.toLowerCase().includes(query.toLowerCase())
   );
 
+  /** Exports the users currently shown (respects the header search). */
+  const exportUsers = () => {
+    const csv = toCsv(
+      ["Username", "Email", "Role", "Status"],
+      filtered.map((u) => [u.username, u.email, u.role, u.status])
+    );
+    downloadCsv(csvFilename("users"), csv);
+    toast.success(t(locale, "admin.users.exported"));
+  };
+
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">User Management</h2>
-        <button className="bg-[#333333] border border-[#3e3e42] text-[#eeeeee] px-4 py-2 rounded-lg hover:bg-[#444444] transition-colors text-[12px] font-medium shadow-sm">
-          Export Users
+        <button
+          onClick={exportUsers}
+          disabled={loading || filtered.length === 0}
+          className="bg-[#333333] border border-[#3e3e42] text-[#eeeeee] px-4 py-2 rounded-lg hover:bg-[#444444] transition-colors text-[12px] font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {t(locale, "admin.users.export")}
         </button>
       </div>
 
       <div className="bg-[#252526] rounded-xl border border-[#3e3e42] overflow-hidden shadow-sm">
         <div className="overflow-x-auto no-scrollbar">
-          <table className="w-full text-[13px]">
+          <table className={`w-full text-[13px] ${settings.compactTables ? "[&_td]:py-1.5" : ""}`}>
             <thead>
               <tr className="border-b border-[#3e3e42] bg-[#1e1e1e]">
                 <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Username</th>
@@ -180,7 +213,7 @@ function ReportedContentView() {
   const applyAction = async (label: string) => {
     if (!selectedReport) return;
     await adminService.resolveReport(selectedReport.id);
-    await adminService.addLog(`${label} for report against @${selectedReport.user}`, "Admin");
+    await adminService.addLog(`${label} for report against @${selectedReport.user}`);
     toast.success("Action applied.");
     setSelectedReport(null);
     refresh();
@@ -292,33 +325,132 @@ function ReportedContentView() {
 }
 
 function SystemLogsView() {
+  const locale = useLocaleStore((s) => s.locale);
+  const settings = useAppSettings();
+  const enhanced = Boolean(settings.enhancedAuditTrail);
+  const compact = Boolean(settings.compactTables);
+
   const [logs, setLogs] = useState<AdminLog[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [adminFilter, setAdminFilter] = useState("");
+
   useEffect(() => {
     adminService.listLogs().then(setLogs);
   }, []);
+
+  const admins = useMemo(() => [...new Set(logs.map((l) => l.admin))].sort(), [logs]);
+  const filtered = useMemo(() => {
+    const needle = text.trim().toLowerCase();
+    return logs.filter(
+      (l) =>
+        (!adminFilter || l.admin === adminFilter) &&
+        (!needle || l.action.toLowerCase().includes(needle) || l.admin.toLowerCase().includes(needle))
+    );
+  }, [logs, text, adminFilter]);
+  const isFiltered = Boolean(text.trim() || adminFilter);
+
+  const clearFilter = () => {
+    setText("");
+    setAdminFilter("");
+  };
+
+  /** Downloads exactly what is currently shown (filter applied). */
+  const downloadLogs = () => {
+    const csv = toCsv(
+      ["Time", "Admin", "Action"],
+      filtered.map((l) => [l.createdAt ?? l.time, l.admin, l.action])
+    );
+    downloadCsv(csvFilename("logs"), csv);
+    toast.success(`${t(locale, "admin.logs.exported")} (${filtered.length})`);
+  };
 
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-[14px] text-[#eeeeee] font-medium tracking-wide uppercase">System Logs</h2>
         <div className="flex gap-2">
-          <button className="px-4 py-2 bg-[#333333] text-[#eeeeee] border border-[#3e3e42] rounded-lg hover:bg-[#444444] transition-colors text-[12px] font-medium shadow-sm">Filter</button>
-          <button onClick={() => toast.success("Logs exported.")} className="px-4 py-2 bg-[#0ea5e9] text-white rounded-lg hover:bg-[#0284c7] transition-colors text-[12px] font-medium shadow-sm shadow-[#0ea5e9]/20">
-            Download Logs
+          <button
+            onClick={() => setFilterOpen((o) => !o)}
+            className={`px-4 py-2 border rounded-lg transition-colors text-[12px] font-medium shadow-sm ${
+              filterOpen || isFiltered
+                ? "bg-[#0ea5e9]/10 text-[#0ea5e9] border-[#0ea5e9]/40"
+                : "bg-[#333333] text-[#eeeeee] border-[#3e3e42] hover:bg-[#444444]"
+            }`}
+          >
+            {t(locale, "admin.logs.filter")}
+          </button>
+          <button
+            onClick={downloadLogs}
+            disabled={filtered.length === 0}
+            className="px-4 py-2 bg-[#0ea5e9] text-white rounded-lg hover:bg-[#0284c7] transition-colors text-[12px] font-medium shadow-sm shadow-[#0ea5e9]/20 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {t(locale, "admin.logs.download")}
           </button>
         </div>
       </div>
 
+      {filterOpen && (
+        <div className="flex flex-wrap items-center gap-2 mb-4 bg-[#252526] border border-[#3e3e42] rounded-xl p-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#888888]" />
+            <input
+              type="text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t(locale, "admin.logs.search")}
+              className="w-full bg-[#1e1e1e] text-[#cccccc] pl-8 pr-3 py-1.5 rounded-md border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none text-[12px]"
+            />
+          </div>
+          <select
+            value={adminFilter}
+            onChange={(e) => setAdminFilter(e.target.value)}
+            className="bg-[#1e1e1e] text-[#cccccc] px-2.5 py-1.5 rounded-md border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none text-[12px]"
+          >
+            <option value="">{t(locale, "admin.logs.allAdmins")}</option>
+            {admins.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+          {isFiltered && (
+            <button
+              onClick={clearFilter}
+              className="flex items-center gap-1 px-2.5 py-1.5 text-[#888888] hover:text-[#eeeeee] hover:bg-[#333333] rounded-md text-[12px]"
+            >
+              <X className="w-3.5 h-3.5" />
+              {t(locale, "admin.logs.clear")}
+            </button>
+          )}
+          <span className="text-[#666666] text-[11px] ml-auto">
+            {filtered.length}/{logs.length} {t(locale, "admin.logs.shown")}
+          </span>
+        </div>
+      )}
+
       <div className="bg-[#252526] rounded-xl border border-[#3e3e42] p-2 shadow-sm">
         {logs.length === 0 && <p className="text-center text-[#666666] py-8 text-[13px]">No logs recorded yet.</p>}
-        {logs.map((log) => (
-          <div key={log.id} className="flex items-center gap-4 p-3 border-b border-[#3e3e42]/50 last:border-0 hover:bg-[#2a2a2d] transition-colors rounded-lg">
+        {logs.length > 0 && filtered.length === 0 && (
+          <p className="text-center text-[#666666] py-8 text-[13px]">{t(locale, "admin.logs.noMatch")}</p>
+        )}
+        {filtered.map((log) => (
+          <div
+            key={log.id}
+            className={`flex items-center gap-4 border-b border-[#3e3e42]/50 last:border-0 hover:bg-[#2a2a2d] transition-colors rounded-lg ${
+              compact ? "px-3 py-1.5" : "p-3"
+            }`}
+          >
             <div className="w-2 h-2 rounded-full bg-[#0ea5e9] flex-shrink-0" />
             <div className="flex-1">
               <p className="text-[#cccccc] text-[13px]">{log.action}</p>
-              <p className="text-[#888888] text-[11px] mt-0.5">Initiated by: {log.admin}</p>
+              <p className="text-[#888888] text-[11px] mt-0.5">
+                {t(locale, "admin.logs.initiatedBy")}: {log.admin}
+              </p>
             </div>
-            <span className="text-[#888888] text-[11px] font-mono bg-[#1e1e1e] border border-[#3e3e42] px-2.5 py-1 rounded-md">{log.time}</span>
+            <span className="text-[#888888] text-[11px] font-mono bg-[#1e1e1e] border border-[#3e3e42] px-2.5 py-1 rounded-md">
+              {logTime(log, enhanced)}
+            </span>
           </div>
         ))}
       </div>

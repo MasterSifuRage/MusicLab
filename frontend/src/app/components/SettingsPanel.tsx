@@ -13,17 +13,22 @@ import { useAuthStore } from "../../store/authStore";
 function Toggle({
   on,
   onChange,
+  disabled = false,
 }: {
   on: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
       onClick={() => onChange(!on)}
       className={`w-11 h-6 rounded-full transition-colors relative border shrink-0 ${
         on ? "bg-[#0ea5e9]/25 border-[#0ea5e9]" : "bg-[#1e1e1e] border-[#3e3e42]"
-      }`}
+      } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
       <div
         className={`absolute top-[3px] left-[3px] bg-[#eeeeee] w-4 h-4 rounded-full transition-transform ${
@@ -156,10 +161,13 @@ export function SettingsPanel({ variant }: SettingsPanelProps) {
               title={t(locale, isCreator ? "settings.emailNotif" : "settings.adminAlerts")}
               description={t(locale, isCreator ? "settings.emailNotif.desc" : "settings.adminAlerts.desc")}
             >
-              <Toggle
-                on={settings.emailNotifications}
-                onChange={(v) => setSettings((s) => ({ ...s, emailNotifications: v }))}
-              />
+              {/* Email delivery (SMTP) is not implemented yet, so the switch is shown but locked. */}
+              <div className="flex items-center gap-3" title={t(locale, "settings.unavailable.hint")}>
+                <span className="text-[#888888] text-[11px] uppercase tracking-wider">
+                  {t(locale, "settings.unavailable")}
+                </span>
+                <Toggle on={false} onChange={() => {}} disabled />
+              </div>
             </SettingRow>
           </Card>
 

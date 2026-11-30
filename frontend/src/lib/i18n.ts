@@ -65,7 +65,7 @@ const dict = {
     "settings.autoRefresh.desc": "Reload overview stats every 60 seconds.",
     "settings.security": "Security",
     "settings.auditTrail": "Enhanced Audit Trail",
-    "settings.auditTrail.desc": "Log additional admin actions for compliance review.",
+    "settings.auditTrail.desc": "Show the full date and time of every entry in System Logs and exports.",
     "settings.sessionNote": "Session timeout and 2FA are managed at the infrastructure level in production.",
 
     "common.on": "On",
@@ -147,6 +147,29 @@ const dict = {
     "library.samples": "Built-in Samples",
     "library.myUploads": "My Uploads",
     "library.quotaExceeded": "Storage quota exceeded (500 MB limit).",
+    "library.fileMissing": "This file is no longer on the server. Please upload it again.",
+    "library.missingBadge": "File missing",
+
+    // Shared
+    "common.sampleData": "Sample data",
+    // Settings: features that are not wired up yet
+    "settings.unavailable": "Not available yet",
+    "settings.unavailable.hint": "Email delivery is not configured on this server.",
+
+    // Admin: users
+    "admin.users.export": "Export Users",
+    "admin.users.exported": "Users exported.",
+
+    // Admin: system logs
+    "admin.logs.filter": "Filter",
+    "admin.logs.search": "Search action or admin...",
+    "admin.logs.allAdmins": "All admins",
+    "admin.logs.clear": "Clear",
+    "admin.logs.download": "Download Logs",
+    "admin.logs.exported": "Logs exported",
+    "admin.logs.noMatch": "No logs match the current filter.",
+    "admin.logs.initiatedBy": "Initiated by",
+    "admin.logs.shown": "shown",
   },
   vi: {
     "nav.home": "Trang chủ",
@@ -200,7 +223,7 @@ const dict = {
     "settings.autoRefresh.desc": "Tải lại thống kê tổng quan mỗi 60 giây.",
     "settings.security": "Bảo mật",
     "settings.auditTrail": "Audit Trail mở rộng",
-    "settings.auditTrail.desc": "Ghi thêm hành động admin để đối soát.",
+    "settings.auditTrail.desc": "Hiển thị đầy đủ ngày giờ của từng dòng trong Nhật ký hệ thống và khi xuất file.",
     "settings.sessionNote": "Timeout phiên và 2FA được quản lý ở tầng hạ tầng khi production.",
 
     "common.on": "Bật",
@@ -278,6 +301,25 @@ const dict = {
     "library.samples": "Sample tích hợp",
     "library.myUploads": "File đã tải lên",
     "library.quotaExceeded": "Vượt quá dung lượng (giới hạn 500 MB).",
+    "library.fileMissing": "File không còn trên máy chủ. Hãy tải lên lại.",
+    "library.missingBadge": "Mất file",
+
+    "common.sampleData": "Dữ liệu mẫu",
+    "settings.unavailable": "Chưa khả dụng",
+    "settings.unavailable.hint": "Máy chủ chưa cấu hình gửi email.",
+
+    "admin.users.export": "Xuất người dùng",
+    "admin.users.exported": "Đã xuất danh sách người dùng.",
+
+    "admin.logs.filter": "Lọc",
+    "admin.logs.search": "Tìm hành động hoặc admin...",
+    "admin.logs.allAdmins": "Tất cả admin",
+    "admin.logs.clear": "Xóa lọc",
+    "admin.logs.download": "Tải nhật ký",
+    "admin.logs.exported": "Đã xuất nhật ký",
+    "admin.logs.noMatch": "Không có dòng nhật ký nào khớp bộ lọc.",
+    "admin.logs.initiatedBy": "Thực hiện bởi",
+    "admin.logs.shown": "đang hiển thị",
   },
 } as const;
 
