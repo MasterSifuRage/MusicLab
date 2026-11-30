@@ -1,7 +1,7 @@
 # MusicLab — Kế hoạch & Trạng thái xây dựng
 
 > **Mục đích file này:** Tổng hợp nghiệp vụ, lộ trình, tính năng và **trạng thái hoàn thành** để không phải đọc lại toàn bộ codebase mỗi lần làm việc.  
-> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
+> **Cập nhật lần cuối:** 2026-11-30 (nhánh `feature/backlog` — thêm mục 6.1 roadmap Editor chi tiết; Ghi âm micro cho nút Arm (R); Nhóm 5: unit/integration test + CI chạy test; Nhóm 2: i18n Sign Up/Editor/Admin/Home/Projects; Nhóm 3: cài đặt theo tài khoản; Nhóm 1b: kiểm duyệt thật — báo cáo, gỡ dự án, khóa 7 ngày, ban, thông báo chuông; trước đó 1a: log/export admin thật, server render có EQ/Reverb/Delay)  
 > **Tài liệu liên quan:** [`web MusicLab.md`](web%20MusicLab.md) · [`mô tả sơ bộ.md`](mô%20tả%20sơ%20bộ.md) · [`../README.md`](../README.md)
 
 ---
@@ -300,8 +300,197 @@ cd backend && npm run db:migrate
 | 🟡 Trung | Humanize MIDI | ❌ | Piano Roll |
 | 🟢 Thấp | SMF Type 1 multi-track export | ❌ | MIDI nâng cao |
 | 🟢 Thấp | Quên mật khẩu / 2FA | ❌ | Auth nâng cao |
-| 🟢 Thấp | Compressor / thêm FX | ❌ | Mixer |
+| 🟢 Thấp | Compressor / thêm FX | ❌ | Chuyển lên 🔴 Cao, xem **E6** ở mục 6.1 |
+| 🔴 Cao | Roadmap Editor thu/sửa âm thanh (E1–E7, M1–M8, L1–L4) | ❌ | Đặc tả chi tiết ở mục **6.1** |
 | 🟢 Thấp | Conflict OT/CRDT cho collab | ❌ | Hiện last-write-wins |
+
+---
+
+### 6.1. Roadmap Editor — thu và chỉnh sửa âm thanh (đặc tả chi tiết để làm sau)
+
+> Đây là danh sách tính năng người thu/sửa âm thanh cần nhưng editor **chưa có** (đối chiếu code ngày 2026-11-30, sau khi có ghi âm micro). Mỗi mục đủ chi tiết để một người khác nhận việc và làm được. Khi làm xong, chuyển hạng mục sang mục **4.4–4.7** và đổi trạng thái ở bảng dưới.
+
+#### Quy tắc chung cho mọi hạng mục
+
+1. **Ba đường âm thanh phải nghe giống nhau:** nghe trực tiếp (`AudioEngine.play`), xuất WAV trên máy (`AudioEngine.renderToWav`) và render server (`backend/src/audio/mixer.ts`, `fx.ts`). Tính năng nào đổi âm thanh phải làm đủ cả ba, nếu không thì bản xuất khác bản nghe.
+2. **Dữ liệu mới là tùy chọn (optional)** trong `Clip` / `Track` (`frontend/src/types.ts`) để dự án cũ vẫn mở bình thường. State dự án là JSONB (`z.any()` ở backend) nên không cần migration; field mới tự đi qua lưu dự án và đồng bộ collab.
+3. **Chạy cả offline và API.** Tính năng cần server (render, MP3 phía server) thì ghi rõ "chỉ API".
+4. **Cài đặt riêng của thiết bị/người dùng** (micro, độ trễ, count-in) lưu trong `AppSettings` (`lib/session.ts`, theo tài khoản), **không** lưu trong state dự án.
+5. **i18n EN + VI** cho mọi chuỗi mới (`lib/i18n.ts`, có test kiểm tra đủ khóa).
+6. **Test:** logic thuần tách thành hàm trong `frontend/src/lib/` hoặc `audio/` và có unit test; thao tác store thêm vào `editorStore.test.ts`; phần mixer server thêm test backend.
+7. **Cẩn thận phím tắt:** trình xử lý phím trong `MusicEditor.tsx` hiện bắt `v`, `c`, `j`, `r` **không kiểm tra Ctrl/Meta** (trừ `r`). Trước khi thêm Ctrl+C / Ctrl+V / Ctrl+D phải thêm điều kiện `!e.ctrlKey && !e.metaKey` cho `v` và `c`, nếu không Ctrl+C sẽ đổi sang công cụ Cut.
+8. **Xong một hạng mục khi:** đủ ba đường âm thanh, có test, build xanh, i18n đủ, cập nhật `kế hoạch.md` + `baocao.md`, và đã thử trên trình duyệt.
+
+#### Bảng tổng quan
+
+Độ khó: S (≤ 0,5 ngày), M (1–2 ngày), L (3+ ngày).
+
+| ID | Hạng mục | Ưu tiên | Độ khó | Phụ thuộc | Trạng thái |
+|----|----------|---------|--------|-----------|------------|
+| E1 | Copy / Paste / Duplicate clip + chọn nhiều clip | 🔴 Cao | M | — | ❌ |
+| E2 | Fade in / fade out + gain từng clip | 🔴 Cao | M | — | ❌ |
+| E3 | Chọn micro + thanh mức vào + cảnh báo clip (vỡ tiếng) | 🔴 Cao | S | — | ❌ |
+| E4 | Bù độ trễ micro + đếm nhịp trước khi thu (count-in) | 🔴 Cao | S–M | E3 | ❌ |
+| E5 | Punch in/out + nhiều take | 🔴 Cao | M | E4 | ❌ |
+| E6 | Compressor + Noise gate trên track | 🔴 Cao | M–L | — | ❌ |
+| E7 | Meter đỉnh (peak) từng track và master | 🔴 Cao | S | — | ❌ |
+| M1 | Automation volume / pan | 🟡 Trung | L | E1 (chọn điểm) | ❌ |
+| M2 | Reverse + Normalize clip | 🟡 Trung | S | E2 (gain) | ❌ |
+| M3 | Time-stretch + pitch-shift / khớp BPM cho loop | 🟡 Trung | L | — | ❌ |
+| M4 | Marker, vùng loop kéo được, đổi tempo giữa bài | 🟡 Trung | M | — | ❌ |
+| M5 | Quản lý track: kéo đổi thứ tự, đổi tên/màu, chiều cao track | 🟡 Trung | M | — | ❌ |
+| M6 | Send / Bus FX dùng chung | 🟡 Trung | L | — | ❌ |
+| M7 | Export MP3, stems (từng track), một đoạn đã chọn | 🟡 Trung | M | M4 (vùng chọn) | ❌ |
+| M8 | Nhập MIDI bằng keyboard MIDI / bàn phím máy + step sequencer drum | 🟡 Trung | L | — | ❌ |
+| L1 | Spectrum + đo độ to (LUFS) | 🟢 Thấp | M | E7 | ❌ |
+| L2 | Khử ồn (noise reduction), de-esser | 🟢 Thấp | L | E6 | ❌ |
+| L3 | Humanize MIDI, SMF Type 1 nhiều track (đã có ở backlog mục 6) | 🟢 Thấp | M | — | ❌ |
+| L4 | Lịch sử phiên bản, comment theo mốc thời gian, OT/CRDT | 🟢 Thấp | L | — | ❌ |
+
+**Thứ tự đề xuất**
+- **Đợt A — luồng "thu vocal → chỉnh → xuất":** E3 → E4 → E1 → E2 → E7 → E6 (kèm bản server). Đủ để demo trọn vẹn.
+- **Đợt B:** E5, M2, M4, M5, M7.
+- **Đợt C:** M1, M6, M8, M3.
+- **Đợt D:** nhóm L.
+
+---
+
+#### E1. Copy / Paste / Duplicate clip + chọn nhiều clip
+
+- **Mục tiêu:** lặp và sắp xếp lại đoạn nhạc nhanh, không phải kéo lại từ Browser.
+- **Hành vi:**
+  - Chọn nhiều clip bằng Shift/Ctrl+click và kéo khung chọn (marquee) trên lane trống.
+  - **Ctrl+C** sao chép các clip đang chọn vào clipboard của store (không dùng clipboard hệ điều hành).
+  - **Ctrl+V** dán tại vị trí playhead, lên track đang chọn; giữ nguyên khoảng cách tương đối giữa các clip, và giữ track tương đối nếu nhiều track.
+  - **Ctrl+D** nhân đôi: đặt ngay sau điểm kết thúc của clip (hoặc của cả nhóm).
+  - Kéo một clip trong nhóm thì cả nhóm di chuyển cùng; **Delete** xóa cả nhóm.
+  - Mục menu Edit: Copy, Paste, Duplicate, Select All (Ctrl+A).
+- **Kỹ thuật:**
+  - `editorStore`: thay `selectedClipId` bằng `selectedClipIds: string[]` (giữ `selectedClipId` là clip cuối được chọn cho Piano Roll và các chỗ cũ), thêm `clipboard: {trackOffset, clips}[]`, các action `copyClips`, `pasteClips`, `duplicateClips`, `selectAllClips`.
+  - Clip dán/nhân đôi phải có `id` mới; clip MIDI cần `id` mới cho từng nốt (xem cách `splitClip` làm với `uid("n_")`).
+  - Logic tính vị trí dán tách thành hàm thuần (ví dụ `lib/clipEdit.ts`) để test.
+  - `MusicEditor.tsx`: marquee select, vẽ viền cho nhiều clip, sửa trình xử lý phím (xem quy tắc chung số 7).
+  - Dán thành một bước undo duy nhất (`undoable: true`).
+- **Tiêu chí hoàn thành:** dán đúng vị trí, nhân đôi đúng, nhóm clip kéo/xóa được, Ctrl+Z hoàn tác cả lần dán, MIDI dán xong sửa nốt không ảnh hưởng bản gốc, dự án cũ mở bình thường; unit test cho hàm dán/nhân đôi (gồm trường hợp dán lên track khác, track đích không đủ).
+
+#### E2. Fade in / fade out + gain từng clip
+
+- **Mục tiêu:** hết tiếng "tách" ở chỗ cắt, chỉnh được to/nhỏ từng clip.
+- **Hành vi:** kéo tay cầm ở hai góc trên của clip để đặt độ dài fade in/out (đơn vị beat, hiển thị tam giác mờ trên clip); thanh gain hoặc ô số trong panel clip (−∞…+12 dB); waveform vẽ theo gain. Hai clip liền nhau có thể crossfade (phase 2: kéo mép chồng nhau).
+- **Kỹ thuật:**
+  - `Clip` thêm `gain?: number` (dB, mặc định 0), `fadeIn?: number`, `fadeOut?: number` (beat, mặc định 0). Tổng fadeIn + fadeOut không vượt `duration`.
+  - `AudioEngine.play`: mỗi clip đã có `AudioBufferSourceNode`; chèn `GainNode` riêng cho clip, đặt `gain.setValueAtTime` + `linearRampToValueAtTime` cho fade (tính theo `t0`, `spb`, `fromBeat`; nhớ trường hợp bắt đầu phát giữa clip hoặc giữa vùng fade).
+  - `renderToWav` (offline context) dùng chung logic trên; server: áp envelope theo mẫu trong `backend/src/audio/mixer.ts`.
+  - Tách hàm thuần `fadeGainAt(clip, beat)` dùng chung để test và để vẽ envelope trên UI.
+  - `ClipContent` (`MusicEditor.tsx`): vẽ envelope, tay cầm kéo, tooltip.
+- **Tiêu chí hoàn thành:** nghe và xuất ra có fade giống nhau (so sánh biên độ mẫu đầu/cuối clip ≈ 0 ở cả client và server); gain ±dB đúng; phát bắt đầu giữa vùng fade không bị nhảy; unit test `fadeGainAt`, test mixer server với một clip có fade.
+
+#### E3. Chọn micro + thanh mức vào + cảnh báo clip
+
+- **Mục tiêu:** biết micro có tín hiệu trước khi thu và không thu bị vỡ tiếng.
+- **Hành vi:** menu chọn thiết bị vào trong Settings và/hoặc cạnh nút Record (liệt kê `enumerateDevices`, `audioinput`); thanh mức vào hiển thị khi track được Arm (kể cả chưa thu); vạch đỏ + giữ mức đỉnh vài giây khi vượt −1 dBFS; cảnh báo sau khi thu nếu có đoạn vỡ tiếng. Có công tắc **bật/tắt echoCancellation, noiseSuppression, autoGainControl** (mặc định tắt cho nhạc cụ, bật cho giọng nói qua loa).
+- **Kỹ thuật:**
+  - `audio/recorder.ts`: `MicRecorder.open({deviceId, echoCancellation, noiseSuppression, autoGainControl})`; thêm `AnalyserNode` nối từ stream để đọc mức (`getFloatTimeDomainData`, lấy max abs → peak, tính dBFS).
+  - Mở micro sớm khi Arm (cần quyền) và đóng khi bỏ Arm hoặc rời editor; không giữ micro mở khi không cần.
+  - `AppSettings` thêm `inputDeviceId?`, `micEchoCancel?`, `micNoiseSuppress?`, `micAutoGain?`; `SettingsPanel.tsx` thêm khối "Recording"; nhãn thiết bị chỉ có sau khi cấp quyền, nhớ xử lý `devicechange`.
+  - Thiết bị đã lưu không còn thì quay về mặc định, không báo lỗi.
+- **Tiêu chí hoàn thành:** chọn đúng micro, đổi thiết bị khi đang Arm hoạt động, thanh mức nhảy theo tiếng, hiện cảnh báo clip, micro được tắt khi bỏ Arm; mock `enumerateDevices` / `getUserMedia` để test logic chọn thiết bị và tính dBFS.
+
+#### E4. Bù độ trễ micro + count-in
+
+- **Mục tiêu:** bản thu khớp nhịp với nhạc nền; có vài nhịp chuẩn bị trước khi thu.
+- **Hành vi:** ô "Độ trễ ghi âm (ms)" trong Settings (có thể âm/dương), nút **Đo tự động** (phát tiếng click ra loa và thu lại qua micro, tìm độ lệch bằng tương quan; yêu cầu tai nghe không bịt kín hoặc loa gần micro); **Count-in**: 0 / 1 / 2 bar, phát metronome trước khi thu thật sự, hiển thị đếm ngược trên LCD.
+- **Kỹ thuật:**
+  - `startRecording`: nếu có count-in, phát từ `positionBeats − countInBeats` (không dưới 0 thì dùng pre-roll bằng thời gian chờ), bắt đầu `recorder.begin()` đúng lúc đến `startBeat`.
+  - Bù trễ: khi tạo clip đặt `offset = latencyMs / 1000` (cắt phần đầu bản thu), hoặc dịch `start` về trước một lượng tương ứng; chọn cách cắt `offset` để không có clip bắt đầu ở beat âm.
+  - Dùng `AudioContext.baseLatency + outputLatency` làm gợi ý mặc định; cho người dùng tự chỉnh.
+  - `AppSettings`: `recordLatencyMs`, `countInBars`.
+- **Tiêu chí hoàn thành:** thu cùng metronome rồi nhìn waveform: transient trùng vạch nhịp sau khi bù (sai số < 10 ms); count-in đúng số bar; unit test cho hàm tính `offset`/`start` từ độ trễ (đặt trong `audio/recorder.ts` hoặc `lib/`).
+
+#### E5. Punch in/out + nhiều take
+
+- **Mục tiêu:** thu lại chính xác đoạn hỏng mà không phải thu lại cả bài; giữ nhiều bản thu để chọn.
+- **Hành vi:** kéo trên ruler để chọn vùng punch (tô màu); khi Record, phát từ pre-roll (1–2 bar trước vùng), chỉ **giữ phần bản thu nằm trong vùng**, phần clip cũ nằm dưới vùng bị cắt đi (split tại hai mép, bỏ đoạn giữa). Giai đoạn 2 — **take lanes**: giữ các take cũ trong cùng track (xếp lớp), chọn take đang nghe, hoặc cắt ghép (comping) từ nhiều take.
+- **Kỹ thuật:**
+  - Dùng chung vùng chọn với M4 (loop region): `ProjectState` hoặc state editor thêm `punchRegion?: {start, end}`.
+  - Dùng lại `splitClip` + `removeClip` trong cùng một bước undo khi chèn take.
+  - Take lanes: `Clip.takeGroupId?`, `Clip.takeIndex?`, `Track.activeTakes` hoặc cờ `muted` theo clip; UI mở rộng track thành nhiều làn.
+- **Tiêu chí hoàn thành:** thu lại đoạn giữa clip dài chỉ thay phần giữa, hai đầu không đổi; Ctrl+Z trả về trạng thái cũ trong một bước; unit test cho hàm "chèn take vào vùng" (nhiều clip chồng, vùng chạm mép clip).
+
+#### E6. Compressor + Noise gate trên track
+
+- **Mục tiêu:** chuỗi xử lý giọng hát cơ bản (EQ → compressor → reverb).
+- **Hành vi:** tab Effects (hoặc Mixer) có khối **Compressor** (threshold, ratio, attack, release, makeup gain, bật/tắt, đồng hồ gain reduction) và **Gate** (threshold, attack, release, bật/tắt). Preset "Vocal", "Drum bus".
+- **Kỹ thuật:**
+  - `Track` thêm `comp?: {on, threshold, ratio, attack, release, makeup}` và `gate?: {on, threshold, attack, release}` (giữ cùng kiểu với `eq`, `reverb`, `delay` hiện có).
+  - Frontend: `AudioEngine.buildChain` thêm `DynamicsCompressorNode` (compressor); gate không có node sẵn → dùng `AudioWorklet` (khuyến nghị) hoặc vòng điều khiển gain bằng `AnalyserNode`. Thứ tự chuỗi: gate → EQ → compressor → send FX.
+  - Server: cài đặt cùng thuật toán trong `backend/src/audio/fx.ts` (envelope follower + gain computer) để **kết quả gần khớp** với bản nghe; ghi rõ rằng `DynamicsCompressorNode` của trình duyệt có đường cong riêng nên so khớp theo tai và theo mức đỉnh, không theo từng mẫu.
+  - Đồng hồ gain reduction: `compressor.reduction`.
+- **Tiêu chí hoàn thành:** ratio 4:1 giảm đỉnh đúng mức mong đợi trên tín hiệu thử; gate cắt tiếng nhỏ hơn ngưỡng; bản xuất server có mức tương đương bản nghe (chênh < 2 dB); test backend render một tín hiệu sin có compressor và so biên độ.
+
+#### E7. Meter đỉnh (peak) từng track và master
+
+- **Mục tiêu:** thấy được khi nào vượt 0 dB.
+- **Hành vi:** meter hiện đỉnh tức thời + vạch giữ đỉnh (peak hold ~1,5 s) + chấm đỏ "clip" bám lại đến khi bấm xóa; thang dB (−60…0); vừa có RMS vừa có peak.
+- **Kỹ thuật:** `AudioEngine.getTrackLevel` / `getMasterLevel` hiện tính RMS (`rms(analyser)`); thêm `getTrackPeak` / `getMasterPeak` đọc `getFloatTimeDomainData` lấy max |x|, giữ đỉnh ở phía store hoặc component để không làm engine phình. Dùng chung cho thanh mức vào ở E3.
+- **Tiêu chí hoàn thành:** tín hiệu thử 0 dBFS làm meter tới đỉnh và bật chấm clip; hết tín hiệu thì đỉnh giảm theo thời gian; hàm quy đổi biên độ ↔ dB có unit test.
+
+#### M1. Automation volume / pan
+
+- **Hành vi:** mở "làn automation" dưới track (menu chọn tham số: Volume / Pan); click để thêm điểm, kéo điểm, chuột phải xóa; đường nối tuyến tính (phase 2: cong); snap theo grid; đang phát thì giá trị fader chạy theo.
+- **Kỹ thuật:** `Track.automation?: { volume?: {beat, value}[]; pan?: {beat, value}[] }`, mảng luôn sắp xếp theo `beat`. Engine lập lịch bằng `AudioParam.setValueAtTime` / `linearRampToValueAtTime` từ `fromBeat` khi `play`; `renderToWav` dùng chung; server nội suy theo khối trong `mixer.ts`. Hàm thuần `valueAt(points, beat)` cho UI, test và server.
+- **Tiêu chí hoàn thành:** nghe, xuất máy và server cho cùng đường cong; phát từ giữa đoạn có automation nhận đúng giá trị khởi điểm; undo/redo; test `valueAt` (trước điểm đầu, giữa hai điểm, sau điểm cuối, hai điểm trùng beat).
+
+#### M2. Reverse + Normalize clip
+
+- **Hành vi:** menu Edit hoặc chuột phải clip: Reverse (đảo ngược), Normalize (đưa đỉnh clip về −1 dBFS).
+- **Kỹ thuật:** không phá hủy: `Clip.reversed?: boolean`; Normalize tính từ đỉnh toàn buffer (`getClipBuffer`) rồi **ghi vào `Clip.gain`** (dùng lại E2). Engine giữ cache buffer đảo theo `assetId`; server đảo mẫu khi đọc. Offset và `splitClip` cần xử lý đúng khi clip đã đảo (offset tính từ cuối nguồn).
+- **Tiêu chí hoàn thành:** đảo hai lần về như cũ; cắt clip đã đảo vẫn nghe đúng; normalize xong đỉnh ≈ −1 dBFS; test hàm tính offset cho clip đảo và hàm tính gain normalize.
+
+#### M3. Time-stretch + pitch-shift / khớp BPM
+
+- **Hành vi:** thuộc tính clip "Stretch (%)" và "Pitch (semitone)"; nút "Khớp BPM dự án" khi biết BPM gốc (`Asset.bpm` hoặc nhập tay).
+- **Kỹ thuật:** Web Audio chỉ có `playbackRate` (đổi cả cao độ). Để giữ cao độ cần thuật toán riêng: dùng WASM (Rubber Band, SoundTouch) trong Worker. **Khuyến nghị "bake":** xử lý trước thành asset mới (cache theo `assetId + stretch + pitch`) để cả ba đường âm thanh dùng chung file đã xử lý, tránh phải cài thuật toán lần hai ở server; phase 1 chỉ làm `playbackRate` (kèm nhãn cảnh báo đổi cao độ). Cần cảnh giác quota lưu trữ và thời gian xử lý với file dài.
+- **Tiêu chí hoàn thành:** loop 100 BPM khớp dự án 120 BPM nghe đúng nhịp; cao độ giữ nguyên khi chỉ stretch (phase 2); có thanh tiến trình khi xử lý lâu.
+
+#### M4. Marker, vùng loop kéo được, đổi tempo giữa bài
+
+- **Hành vi:** vùng loop kéo trên ruler (thay vì loop cả bài), có thể đồng thời là vùng punch (E5) và vùng export (M7); thêm/đặt tên marker, nhảy tới marker; đường tempo (điểm đổi BPM) trên ruler.
+- **Kỹ thuật:** `ProjectState` thêm `loopRegion?`, `markers?: {id, beat, name}[]`, `tempoMap?: {beat, bpm}[]`. Đổi tempo giữa bài là thay đổi lớn: mọi chỗ quy đổi beat ↔ giây (`spb = 60 / bpm`) trong `AudioEngine`, `editorStore.splitClip` (tính `offset`), ruler/LCD, render client và server phải dùng hàm `beatToSeconds(tempoMap, beat)` chung. **Làm marker + loop region trước, tempo map để sau.**
+- **Tiêu chí hoàn thành:** loop đúng vùng chọn; marker lưu và đồng bộ collab; (khi làm tempo map) cắt clip audio sau điểm đổi tempo vẫn đúng offset; test hàm `beatToSeconds`.
+
+#### M5. Quản lý track
+
+- **Hành vi:** kéo-thả đổi thứ tự track; double-click đổi tên; chọn màu track; thanh kéo chiều cao track (hiện cố định `TRACK_H = 64`); thu gọn/mở rộng.
+- **Kỹ thuật:** `moveTrack(id, toIndex)` trong store (undo được); `Track.height?: number`; `MusicEditor.tsx` đang dùng hằng `TRACK_H` ở lane và header nên cần thay bằng chiều cao theo track, giữ đồng bộ giữa header và lane; mixer sắp theo cùng thứ tự.
+- **Tiêu chí hoàn thành:** đổi thứ tự không làm lệch clip/lane/mixer; đổi tên và màu đồng bộ cho collab; dự án cũ vẫn dùng chiều cao mặc định.
+
+#### M6. Send / Bus FX dùng chung
+
+- **Hành vi:** track `bus` (kiểu `TrackType` đã có sẵn nhưng UI chưa dùng) làm kênh nhận; mỗi track có núm "Send" gửi tín hiệu tới bus; bus có chuỗi FX riêng (ví dụ một reverb chung cho cả bài); một track có thể định tuyến đầu ra vào bus.
+- **Kỹ thuật:** `Track.sends?: {busId, amount}[]`, `Track.output?: busId`; engine nối `GainNode` send → `chain.input` của bus; tránh vòng lặp định tuyến (bus gửi vào chính nó); server mixer phải mô phỏng cùng đồ thị. Hiện reverb/delay đang là hiệu ứng riêng từng track (dùng chung convolver/delay ở engine), cần tách rõ khi có bus.
+- **Tiêu chí hoàn thành:** hai track gửi vào một reverb bus nghe giống nhau ở nghe/xuất máy/server; xóa bus thì các send tương ứng bị gỡ; test phát hiện vòng lặp định tuyến.
+
+#### M7. Export MP3, stems, một đoạn đã chọn
+
+- **Hành vi:** modal Export chọn định dạng (WAV/MP3), phạm vi (cả bài / vùng loop), và "Xuất từng track riêng (stems)" (nén thành ZIP).
+- **Kỹ thuật:** MP3 phía máy bằng thư viện `lamejs` (WASM/JS); phía server cần encoder (ffmpeg hoặc lamejs trong worker — kiểm tra môi trường deploy Render/Railway có ffmpeg không). Stems = render lần lượt từng track (solo) bằng đường render hiện có. Vùng đoạn dựa vào M4. Cập nhật kích thước file/thời lượng ước tính trong modal.
+- **Tiêu chí hoàn thành:** MP3 phát được trên trình phát ngoài, độ dài đúng vùng chọn; stems cộng lại ≈ bản mix cả bài (sai lệch nhỏ do limiter master); file tải về có tên rõ ràng (tên dự án + tên track).
+
+#### M8. Nhập MIDI bằng keyboard MIDI / bàn phím máy + step sequencer drum
+
+- **Hành vi:**
+  - Cho phép **Arm cả track synth/drum** (hiện chỉ Arm track audio); khi thu, nốt chơi trên keyboard MIDI (Web MIDI, chỉ Chrome/Edge) hoặc phím máy tính (hàng `A…L` như piano) được ghi vào clip MIDI tại playhead, có thể quantize ngay sau khi thu (`quantizeNotes`).
+  - **Step sequencer** cho track drum: lưới 16 bước × các tiếng trống, bấm ô để bật/tắt, tạo/ghi vào clip MIDI.
+- **Kỹ thuật:** `navigator.requestMIDIAccess()`, xử lý message `0x90/0x80` (note on/off, velocity); điều khiển synth hiện có (`scheduleMidiNote` dùng oscillator) bằng hàm phát nốt tức thời để nghe khi chơi; nốt ghi vào `Clip.notes` với `start` tính theo beat từ vị trí phát. Cần nới điều kiện trong `toggleArm`/`startRecording` (hiện chặn theo `type !== "audio"`) và tách đường thu audio khỏi đường thu MIDI.
+- **Tiêu chí hoàn thành:** chơi phím máy tính nghe tiếng ngay; thu một đoạn rồi mở Piano Roll thấy đúng nốt; step sequencer tạo clip phát đúng nhịp; unit test hàm quy đổi thời điểm → beat và tạo nốt từ sự kiện (không cần thiết bị MIDI thật).
+
+#### Nhóm L — làm sau cùng
+
+- **L1 Spectrum + LUFS:** `AnalyserNode.getFloatFrequencyData` cho phổ; LUFS tích hợp theo ITU-R BS.1770 (K-weighting, cổng −70 LUFS) tính trên bản render (có thể làm ở render server và trả kèm kết quả). Hiển thị trong modal Export và/hoặc panel master.
+- **L2 Khử ồn, de-esser:** khử ồn thật cần mô hình/thuật toán nặng (RNNoise WASM); de-esser là compressor theo dải tần (dựa trên E6 + bộ lọc). Chỉ làm khi E6 xong.
+- **L3 Humanize MIDI, SMF Type 1:** humanize = dịch ngẫu nhiên `start` và `velocity` trong biên độ cho phép, có hạt giống (seed) để lặp lại được; SMF Type 1 = mỗi track một `Track` MIDI trong tệp (`@tonejs/midi` đã dùng cho import/export một clip).
+- **L4 Lịch sử phiên bản, comment, OT/CRDT:** lưu snapshot `state` theo version (bảng mới `project_versions`), xem và khôi phục; comment gắn mốc `beat` + `trackId`; đồng bộ nhiều người sửa cùng lúc cần OT/CRDT thay cho "ghi đè theo version cuối" hiện tại — nên làm sau khi mô hình dữ liệu (E/M ở trên) ổn định để không phải viết lại.
 
 ---
 
