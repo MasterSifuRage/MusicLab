@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Home, Library, FolderOpen, Settings, Upload, Search, Play, Pause, Download, X, Trash2, Loader2, Music2 } from "lucide-react";
+import { Home, Library, FolderOpen, Settings, Upload, Search, Play, Pause, Download, X, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { useAuthStore } from "../../store/authStore";
@@ -125,6 +125,13 @@ export function LibraryPage() {
   ];
 
   const quotaPct = Math.min(100, (usage / STORAGE_QUOTA_BYTES) * 100);
+  const categoryArt: Record<string, string> = {
+    Drums: "/marketing/cover-mixer.jpg",
+    Bass: "/marketing/cover-synth.jpg",
+    Synths: "/marketing/cover-neon.jpg",
+    Vocals: "/marketing/cover-phones.jpg",
+    FX: "/marketing/cover-neon.jpg",
+  };
 
   return (
     <SidebarLayout
@@ -144,7 +151,7 @@ export function LibraryPage() {
         </div>
       }
     >
-      <div className="p-8 max-w-6xl">
+      <div className="p-6 xl:p-8">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <h1 className="text-[28px] leading-tight text-ml-fg-strong font-bold tracking-tight">My Audio Assets</h1>
           <div className="min-w-[200px]">
@@ -159,7 +166,7 @@ export function LibraryPage() {
         </div>
 
         <div className="flex items-center justify-between mb-4">
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ml-fg-subtle" />
             <input
               type="text"
@@ -171,98 +178,77 @@ export function LibraryPage() {
           </div>
         </div>
 
-        {/* User assets table */}
-        <div className="bg-ml-surface rounded-2xl border border-ml-line overflow-hidden shadow-ml-card mb-8">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="border-b border-ml-line bg-ml-canvas">
-                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">File Name</th>
-                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Duration</th>
-                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Size</th>
-                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px]">Format</th>
-                <th className="text-left px-6 py-3 text-ml-fg-subtle font-medium text-[11px] w-28">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+        <section className="mb-8">
+          <h2 className="mb-3 text-[17px] font-bold tracking-tight text-ml-fg-strong">{t(locale, "library.myUploads")}</h2>
+          {loading && <p className="text-ml-fg-muted"><Loader2 className="inline h-5 w-5 animate-spin" /></p>}
+          {!loading && filteredAssets.length === 0 && (
+            <p className="rounded-xl border border-ml-line bg-ml-surface px-4 py-3 text-[13px] text-ml-fg-muted">
+              {searchQuery ? t(locale, "projects.noMatch") : t(locale, "library.emptyUploads")}
+            </p>
+          )}
+          {filteredAssets.length > 0 && (
+            <div className="grid grid-cols-1 gap-2">
               {filteredAssets.map((asset) => (
-                <tr key={asset.id} className="border-b border-ml-line/50 hover:bg-ml-hover transition-colors">
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => previewAsset(asset)}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors flex-shrink-0 shadow-sm ${
-                          playingId === asset.id ? "bg-ml-accent/20 border border-ml-accent text-ml-accent-text" : "bg-ml-raised border border-ml-line hover:bg-ml-raised-hover text-ml-fg-strong"
-                        }`}
-                      >
-                        {playingId === asset.id ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-0.5" />}
-                      </button>
-                      <span className={`text-ml-fg-strong font-semibold ${playingId === asset.id ? "text-ml-accent-text" : ""}`}>{asset.name}</span>
-                      {asset.missing && (
-                        <span
-                          title={t(locale, "library.fileMissing")}
-                          className="text-[9px] text-ml-danger-text border border-ml-danger/40 bg-ml-danger/10 rounded px-1.5 py-0.5"
-                        >
-                          {t(locale, "library.missingBadge")}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-ml-fg font-mono">{formatDuration(asset.duration)}</td>
-                  <td className="px-6 py-4 text-ml-fg font-mono">{formatBytes(asset.size)}</td>
-                  <td className="px-6 py-4">
-                    <span className="inline-block px-2 py-1 bg-ml-canvas border border-ml-line text-ml-fg-muted text-[10px] rounded-md font-mono">{asset.format}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex gap-2">
-                      <button onClick={() => handleDownload(asset)} className="text-ml-fg-muted hover:text-ml-accent-text transition-colors p-1.5 rounded-md hover:bg-ml-accent/10" title="Download">
-                        <Download className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => handleDelete(asset)} className="text-ml-fg-muted hover:text-ml-danger-text transition-colors p-1.5 rounded-md hover:bg-ml-danger/10" title="Delete">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <div key={asset.id} className="flex items-center gap-3 rounded-xl border border-ml-line bg-ml-surface px-3 py-2.5">
+                  <button
+                    onClick={() => previewAsset(asset)}
+                    aria-label={t(locale, "library.preview")}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                      playingId === asset.id ? "bg-ml-accent text-white" : "bg-ml-raised text-ml-fg-strong"
+                    }`}
+                  >
+                    {playingId === asset.id ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] font-medium text-ml-fg-strong">{asset.name}</p>
+                    <p className="truncate text-[12px] text-ml-fg-muted">
+                      {formatDuration(asset.duration)} · {formatBytes(asset.size)}
+                      {asset.missing ? ` · ${t(locale, "library.missingBadge")}` : ""}
+                    </p>
+                  </div>
+                  <button onClick={() => handleDownload(asset)} aria-label="Download" className="rounded-full p-2 text-ml-fg-muted hover:text-ml-accent-text">
+                    <Download className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(asset)}
+                    aria-label={t(locale, "projects.delete")}
+                    className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-ml-danger-text hover:bg-ml-danger/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t(locale, "projects.delete")}
+                  </button>
+                </div>
               ))}
-              {loading && (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-ml-fg-muted"><Loader2 className="w-5 h-5 animate-spin inline" /></td></tr>
-              )}
-              {!loading && filteredAssets.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-ml-fg-muted">
-                    {searchQuery ? `No files matching "${searchQuery}"` : "No uploads yet. Click Upload to add your own samples."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+        </section>
 
-        {/* Built-in sample library */}
-        <h2 className="text-[17px] text-ml-fg-strong mb-4 font-bold tracking-tight">Built-in Sample Library</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {filteredSamples.map((sample) => (
-            <div key={sample.id} className="flex items-center gap-3 bg-ml-surface p-3 rounded-2xl border border-ml-line hover:border-ml-accent/40 transition-colors shadow-ml-card">
-              <button
-                onClick={() => previewSample(sample.id)}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0 ${
-                  playingId === sample.id ? "bg-ml-accent/20 border border-ml-accent text-ml-accent-text" : "bg-ml-raised border border-ml-line hover:bg-ml-raised-hover text-ml-fg-strong"
-                }`}
-              >
-                {playingId === sample.id ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-              </button>
-              <div className="flex-1 min-w-0">
-                <div className="text-[13px] text-ml-fg-strong truncate font-medium">{sample.name}</div>
-                <div className="text-[11px] text-ml-fg-muted flex gap-2">
-                  <span>{sample.category}</span>
-                  {sample.bpm && <span>{sample.bpm} BPM</span>}
-                  <span>{sample.key}</span>
+        <section>
+          <h2 className="mb-3 text-[17px] font-bold tracking-tight text-ml-fg-strong">{t(locale, "library.samples")}</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {filteredSamples.map((sample) => (
+              <div key={sample.id} className="flex items-center gap-3 rounded-xl border border-ml-line bg-ml-surface px-3 py-2.5">
+                <img src={categoryArt[sample.category] ?? "/marketing/cover-neon.jpg"} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-ml-line" />
+                <button
+                  onClick={() => previewSample(sample.id)}
+                  aria-label={t(locale, "library.preview")}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    playingId === sample.id ? "bg-ml-accent text-white" : "bg-ml-raised text-ml-fg-strong"
+                  }`}
+                >
+                  {playingId === sample.id ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-medium text-ml-fg-strong">{sample.name}</p>
+                  <p className="truncate text-[12px] text-ml-fg-muted">
+                    {sample.category}
+                    {sample.bpm ? ` · ${sample.bpm} BPM` : ""} · {sample.key}
+                  </p>
                 </div>
               </div>
-              <Music2 className="w-4 h-4 text-ml-fg-subtle flex-shrink-0" />
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
       </div>
 
       <input

@@ -66,15 +66,15 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --ml-canvas: #0c111b;
-  --ml-surface: #131a28;
-  --ml-raised: #1c2536;
-  --ml-raised-hover: #26324a;
-  --ml-hover: #182133;
+  --ml-canvas: #0e1116;
+  --ml-surface: #161a22;
+  --ml-raised: #1e242e;
+  --ml-raised-hover: #28303c;
+  --ml-hover: #1b212b;
   --ml-selected: #16303a;
-  --ml-sunken: #090d15;
-  --ml-line: #232e42;
-  --ml-line-strong: #31405a;
+  --ml-sunken: #0a0c10;
+  --ml-line: #2a313c;
+  --ml-line-strong: #3a4352;
 
   --ml-fg-strong: #f1f5fa;
   --ml-fg: #cfd8e6;

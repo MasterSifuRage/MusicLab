@@ -75,6 +75,15 @@ export const authService = {
     return user;
   },
 
+  /** Step 1 checks the email. Step 2, with a password, replaces the stored hash. */
+  async resetPassword(email: string, password?: string): Promise<void> {
+    if (!isApiMode()) throw new Error("Password reset needs the server.");
+    await apiFetch("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(password ? { email, password } : { email }),
+    });
+  },
+
   async signup(input: SignupInput): Promise<User> {
     if (isApiMode()) {
       const { user, token } = await apiFetch<{ user: User; token: string }>("/api/auth/signup", {

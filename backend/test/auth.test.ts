@@ -32,11 +32,44 @@ describe("auth", () => {
 
     expect((await api.login("dup@test.dev", "wrong-password")).status).toBe(401);
     expect((await api.login("nobody@test.dev", "x")).status).toBe(401);
+
+    const sameName = await api.post("/api/auth/signup", undefined, {
+      email: "dup-other@test.dev",
+      username: "DUP",
+      password: "secret1234",
+    });
+    expect(sameName.status).toBe(409);
+    expect(JSON.stringify(sameName.body)).not.toMatch(/duplicate key/i);
   });
 
   it("requires a valid token", async () => {
     expect((await api.get("/api/auth/me")).status).toBe(401);
     expect((await api.get("/api/auth/me", "not-a-jwt")).status).toBe(401);
+  });
+
+  it("resets a password for an existing email", async () => {
+    await api.signup("resetme");
+    const missing = await api.post("/api/auth/reset-password", undefined, {
+      email: "nobody-reset@test.dev",
+    });
+    expect(missing.status).toBe(404);
+
+    const check = await api.post("/api/auth/reset-password", undefined, { email: "resetme@test.dev" });
+    expect(check.status).toBe(200);
+
+    const tooShort = await api.post("/api/auth/reset-password", undefined, {
+      email: "resetme@test.dev",
+      password: "no",
+    });
+    expect(tooShort.status).toBe(400);
+
+    const changed = await api.post("/api/auth/reset-password", undefined, {
+      email: "resetme@test.dev",
+      password: "brandnew1",
+    });
+    expect(changed.status).toBe(200);
+    expect((await api.login("resetme@test.dev", "secret1234")).status).toBe(401);
+    expect((await api.login("resetme@test.dev", "brandnew1")).status).toBe(200);
   });
 
   it("seeds working demo accounts", async () => {

@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import { LandingPage } from "./pages/LandingPage";
 import { SignUpPage } from "./pages/SignUpPage";
 import { LogInPage } from "./pages/LogInPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { CreatorDashboard } from "./pages/CreatorDashboard";
 import { MusicEditor } from "./pages/MusicEditor";
 import { LibraryPage } from "./pages/LibraryPage";
@@ -19,6 +20,14 @@ export const router = createBrowserRouter([
     element: (
       <RedirectIfAuthed>
         <SignUpPage />
+      </RedirectIfAuthed>
+    ),
+  },
+  {
+    path: "/forgot-password",
+    element: (
+      <RedirectIfAuthed>
+        <ForgotPasswordPage />
       </RedirectIfAuthed>
     ),
   },

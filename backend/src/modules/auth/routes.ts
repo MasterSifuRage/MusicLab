@@ -33,9 +33,14 @@ async function findByIdentifier(identifier: string): Promise<UserRow | null> {
 router.post("/signup", async (req, res, next) => {
   try {
     const input = signupSchema.parse(req.body);
-    const existing = await findByIdentifier(input.email);
-    if (existing) {
+    const emailOwner = await findByIdentifier(input.email);
+    if (emailOwner) {
       res.status(409).json({ error: "An account with that email already exists." });
+      return;
+    }
+    const usernameOwner = await findByIdentifier(input.username);
+    if (usernameOwner) {
+      res.status(409).json({ error: "That username is already taken." });
       return;
     }
     const id = uid("u_");
@@ -48,6 +53,33 @@ router.post("/signup", async (req, res, next) => {
     const user = toPublicUser(rows[0]);
     const token = signToken({ sub: user.id, role: user.role });
     res.status(201).json({ user, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const resetSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(4).optional(),
+});
+
+/** Confirm the email, then store a new password. There is no mail server, so the new password is set on this request. */
+router.post("/reset-password", async (req, res, next) => {
+  try {
+    const input = resetSchema.parse(req.body);
+    const email = input.email.trim().toLowerCase();
+    const { rows } = await query<UserRow>(`SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1`, [email]);
+    if (!rows[0]) {
+      res.status(404).json({ error: "No account uses that email." });
+      return;
+    }
+    if (!input.password) {
+      res.json({ ok: true });
+      return;
+    }
+    const hash = await bcrypt.hash(input.password, 10);
+    await query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [hash, rows[0].id]);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
@@ -133,10 +165,20 @@ router.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
     const values: unknown[] = [];
     let i = 1;
     if (patch.username) {
+      const owner = await findByIdentifier(patch.username);
+      if (owner && owner.id !== req.user!.sub) {
+        res.status(409).json({ error: "That username is already taken." });
+        return;
+      }
       fields.push(`username = $${i++}`);
       values.push(patch.username);
     }
     if (patch.email) {
+      const owner = await findByIdentifier(patch.email);
+      if (owner && owner.id !== req.user!.sub) {
+        res.status(409).json({ error: "An account with that email already exists." });
+        return;
+      }
       fields.push(`email = $${i++}`);
       values.push(patch.email);
     }
