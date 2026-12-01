@@ -137,7 +137,7 @@ Giao diện kiểu DAW, toàn màn hình, đã i18n EN/VI (menu, transport, LCD,
 
 **Transport:** về đầu, Play/Pause (Space), Stop, **Record** (nút tròn đỏ hoặc phím R), nhảy cuối, Loop. LCD hiện vị trí / BPM. Đổi tên dự án ngay trên header, blur thì lưu.
 
-**Cột track (trái):** Add Track, tên, icon theo loại, Mute (M), Solo (S), Arm (R — chỉ track audio, một track tại một thời điểm; dùng để ghi âm, xem bên dưới), slider volume, chữ pan L/C/R, xóa track.
+**Cột track (trái):** nút **+ Add Track** mở menu chọn loại. Giọng nói/Âm thanh, Nhạc cụ ảo và Máy đánh trống tạo track thật rồi mở khung dưới (Effects hoặc Piano Roll). Mẫu, Đàn guitar và Bass hiện trong menu với nhãn "Chưa có", không bấm được. Mỗi track có tên, icon theo loại, Mute (M), Solo (S), Arm (R — chỉ track audio, một track tại một thời điểm; dùng để ghi âm, xem bên dưới), slider volume, chữ pan L/C/R, xóa track.
 
 **Ghi âm từ micro:** bấm **R** trên một track audio (sáng đỏ), đặt playhead, rồi bấm nút Record (hoặc phím R). Trình duyệt hỏi quyền micro; nhạc nền phát cùng lúc, playhead chạy, nút R bị khóa và Seek bị bỏ qua cho đến khi dừng. Bấm Record/Stop/Space để dừng: bản thu được mã hóa WAV, lưu vào Library (hiện ở “My Uploads”, tính vào quota 500 MB) và đặt thành clip đúng vị trí bắt đầu thu. Undo xóa clip được. Rời editor giữa chừng thì bản thu bị hủy và micro được tắt. Lỗi (chưa Arm, chặn micro, không có micro, hết quota, chỉ có quyền xem) báo bằng toast EN/VI. Lưu ý: dùng tai nghe để micro không thu lại tiếng nhạc nền, và chưa bù độ trễ của micro.
 

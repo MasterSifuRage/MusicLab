@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Resizable } from "re-resizable";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import {
   Play, Pause, SkipBack, SkipForward, Circle, Square, Save, ChevronLeft, Settings,
-  Mic, Music, MonitorSpeaker, Drum, Search, Plus, Repeat, Download,
+  Mic, Music, MonitorSpeaker, Drum, Search, Plus, Repeat, Download, AudioWaveform, Guitar,
   ChevronRight, Maximize2, ListMusic, Scissors, Clock, X, Menu, Trash2, Upload, Grid3x3,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
@@ -20,6 +21,7 @@ import { getSettings } from "../../lib/session";
 import { waveformBucketCount, midiClipBarCount } from "../../lib/waveform";
 import { exportClipToMidi, exportProjectMidi, downloadMidiBytes } from "../../audio/midiIo";
 import { QUANTIZE_OPTIONS, type QuantizeGrid } from "../../audio/quantize";
+import { ADD_TRACK_CHOICES, panelForNewTrack } from "../../lib/addTrackMenu";
 import { PianoRoll } from "../components/PianoRoll";
 import { CollabPanel } from "../components/CollabPanel";
 import { ReportDialog } from "../components/ReportDialog";
@@ -38,6 +40,24 @@ const GRID_OPTIONS: Record<string, number> = { "1/4": 1, "1/8": 0.5, "1/16": 0.2
 function snap(value: number, div: number) {
   return div > 0 ? Math.round(value / div) * div : value;
 }
+
+const ADD_TRACK_ICONS = {
+  audio: Mic,
+  synth: Grid3x3,
+  drum: Drum,
+  sampler: AudioWaveform,
+  guitar: Guitar,
+  bass: Music,
+} as const;
+
+const ADD_TRACK_TINT = {
+  audio: "bg-ml-danger/15 text-ml-danger-text",
+  synth: "bg-ml-ok/15 text-ml-ok-text",
+  drum: "bg-ml-warn/15 text-ml-warn-text",
+  sampler: "bg-ml-purple/15 text-ml-purple-text",
+  guitar: "bg-ml-accent/15 text-ml-accent-text",
+  bass: "bg-ml-selected text-ml-accent-text",
+} as const;
 
 function trackIcon(type: TrackType) {
   switch (type) {
@@ -249,6 +269,10 @@ export function MusicEditor() {
   const lanesRef = useRef<HTMLDivElement>(null);
   const midiImportRef = useRef<HTMLInputElement>(null);
   const [quantizeGrid, setQuantizeGrid] = useState<QuantizeGrid>(0.25);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [addMenuPos, setAddMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  const addMenuPanelRef = useRef<HTMLDivElement>(null);
   const [hqPreview, setHqPreview] = useState(() => getSettings().hqPreview);
 
   useEffect(() => {
@@ -339,6 +363,17 @@ export function MusicEditor() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (addMenuRef.current?.contains(target) || addMenuPanelRef.current?.contains(target)) return;
+      setAddMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [addMenuOpen]);
+
   // keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -377,6 +412,28 @@ export function MusicEditor() {
     return () => window.removeEventListener("keydown", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, readOnly, selectedClipId, selectedTrackId]);
+
+  const openAddMenu = () => {
+    if (addMenuOpen) {
+      setAddMenuOpen(false);
+      return;
+    }
+    const rect = addMenuRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuHeight = 380;
+    let top = rect.bottom + 4;
+    if (top + menuHeight > window.innerHeight - 8) top = Math.max(8, rect.top - menuHeight - 4);
+    setAddMenuPos({ top, left: rect.left });
+    setAddMenuOpen(true);
+  };
+
+  const createTrack = (type: TrackType) => {
+    if (readOnly) return;
+    addTrack(type);
+    setBottomPanelTab(panelForNewTrack(type));
+    setAddMenuOpen(false);
+    setActiveMenu(null);
+  };
 
   const handleSave = async () => {
     await save();
@@ -578,9 +635,9 @@ export function MusicEditor() {
                   )}
                   {item === "Track" && (
                     <>
-                      {menuItem(t(locale, "ed.m.addAudio"), "", () => addTrack("audio"))}
-                      {menuItem(t(locale, "ed.m.addMidi"), "", () => addTrack("synth"))}
-                      {menuItem(t(locale, "ed.m.addDrum"), "", () => addTrack("drum"))}
+                      {menuItem(t(locale, "ed.m.addAudio"), "", () => createTrack("audio"))}
+                      {menuItem(t(locale, "ed.m.addMidi"), "", () => createTrack("synth"))}
+                      {menuItem(t(locale, "ed.m.addDrum"), "", () => createTrack("drum"))}
                       <div className="h-px bg-ml-line my-1" />
                       {menuItem(t(locale, "ed.m.deleteTrack"), "", () => selectedTrackId && removeTrack(selectedTrackId))}
                     </>
@@ -705,11 +762,54 @@ export function MusicEditor() {
           className="bg-ml-surface border-r border-ml-line flex flex-col shrink-0 z-10 relative"
           handleClasses={{ right: "w-1 hover:bg-ml-accent transition-colors cursor-col-resize z-20 right-0 top-0 bottom-0 absolute" }}
         >
-          <div className="h-6 border-b border-ml-line flex items-center justify-between px-2 bg-ml-canvas">
-            <button onClick={() => addTrack("audio")} className="flex items-center gap-1.5 text-[11px] text-ml-fg-muted hover:text-ml-fg-strong transition-colors w-full">
+          <div ref={addMenuRef} className="relative z-30 h-8 border-b border-ml-line flex items-center px-2 bg-ml-canvas">
+            <button
+              type="button"
+              disabled={readOnly}
+              aria-haspopup="menu"
+              aria-expanded={addMenuOpen}
+              onClick={openAddMenu}
+              className="flex items-center gap-1.5 text-[11px] text-ml-fg-muted hover:text-ml-fg-strong transition-colors w-full disabled:opacity-40 disabled:cursor-not-allowed"
+            >
               <Plus className="w-3 h-3" />
               <span>{t(locale, "ed.addTrack")}</span>
             </button>
+            {addMenuOpen && addMenuPos && createPortal(
+              <div
+                ref={addMenuPanelRef}
+                role="menu"
+                style={{ top: addMenuPos.top, left: addMenuPos.left }}
+                className="fixed z-[80] w-72 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-ml-line bg-ml-surface py-1.5 shadow-ml-pop"
+              >
+                <p className="px-3 pt-1 pb-1.5 text-[13px] font-bold tracking-tight text-ml-fg-strong">{t(locale, "ed.addTrack.menuTitle")}</p>
+                {ADD_TRACK_CHOICES.map((choice) => {
+                  const Icon = ADD_TRACK_ICONS[choice.id];
+                  const enabled = choice.trackType !== null && !readOnly;
+                  return (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      role="menuitem"
+                      disabled={!enabled}
+                      onClick={() => choice.trackType && createTrack(choice.trackType)}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-left hover:bg-ml-hover disabled:hover:bg-transparent disabled:opacity-45 disabled:cursor-not-allowed"
+                    >
+                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${ADD_TRACK_TINT[choice.id]}`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12px] font-semibold text-ml-fg-strong truncate">{t(locale, `ed.addTrack.${choice.id}.title` as I18nKey)}</span>
+                        <span className="block text-[11px] text-ml-fg-muted truncate">{t(locale, `ed.addTrack.${choice.id}.desc` as I18nKey)}</span>
+                      </span>
+                      {!choice.trackType && (
+                        <span className="shrink-0 text-[10px] font-semibold text-ml-fg-subtle bg-ml-raised rounded-full px-2 py-0.5">{t(locale, "ed.addTrack.soon")}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto no-scrollbar">

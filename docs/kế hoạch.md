@@ -512,9 +512,9 @@ Bấm một lần vào clip trên timeline thì chọn clip đó và chuyển kh
 - Clip **MIDI hoặc drum** mở Piano Roll đang có (`PianoRoll.tsx`), đúng clip vừa bấm.
 - Chưa làm ở lát này: AutoPitch, chọn micro, nút giám sát, lưới pad 808, bàn phím ảo, chuỗi thẻ FX.
 
-#### Nút + Add Track mở menu chọn loại
+#### Nút + Add Track mở menu chọn loại ✅
 
-Hiện nút **+ Add Track** tạo ngay một track audio. Ảnh BandLab bấm nút đó thì mở một menu ngay dưới nút, tiêu đề kiểu "Bài hát mới", mỗi dòng là một loại track có icon màu và một câu mô tả. Bấm ra ngoài hoặc bấm lại nút thì đóng menu.
+Nút **+ Add Track** mở menu ngay dưới nút (không tạo track ngay). Bấm ra ngoài hoặc bấm lại nút thì đóng. Xong trong `MusicEditor.tsx`, danh sách dòng ở `lib/addTrackMenu.ts`.
 
 Sáu dòng trên ảnh và cách làm:
 
