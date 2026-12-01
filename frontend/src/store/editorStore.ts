@@ -9,10 +9,16 @@ import { uid } from "../lib/id";
 import type { Clip, MidiNote, Project, ProjectState, Track, TrackType } from "../types";
 import { importMidiFile } from "../audio/midiIo";
 import { quantizeNotes, type QuantizeGrid } from "../audio/quantize";
+import { MicRecorder, RecordError, encodeTake, type RecordErrorCode } from "../audio/recorder";
 
 export type EditorTool = "select" | "cut";
 
 const MAX_UNDO = 30;
+
+/** Outcome of a recording, surfaced to the UI as a toast (the store never shows UI itself). */
+export type RecordEvent =
+  | { kind: "saved"; name: string }
+  | { kind: "error"; code: RecordErrorCode; message?: string };
 
 interface EditorState {
   project: Project | null;
@@ -29,6 +35,11 @@ interface EditorState {
   undoStack: ProjectState[];
   redoStack: ProjectState[];
   applyingRemote: boolean;
+  /** True from pressing Record until the take has been saved (or failed). */
+  recording: boolean;
+  recordTrackId: string | null;
+  recordStartBeat: number;
+  recordEvent: RecordEvent | null;
 
   loadProject: (id: string | undefined, ownerId: string) => Promise<void>;
   applyRemoteState: (state: ProjectState, version: number) => void;
@@ -63,6 +74,12 @@ interface EditorState {
   joinClip: (trackId: string, clipId: string) => void;
   selectClip: (trackId: string | null, clipId: string | null) => void;
 
+  startRecording: (ownerId: string) => Promise<void>;
+  stopRecording: () => Promise<void>;
+  /** Drop an in-progress take without saving (leaving the editor). */
+  cancelRecording: () => void;
+  clearRecordEvent: () => void;
+
   play: () => Promise<void>;
   pause: () => void;
   stop: () => void;
@@ -75,6 +92,8 @@ interface EditorState {
 
 let rafId: number | null = null;
 let collabDebounce: ReturnType<typeof setTimeout> | null = null;
+let mic: MicRecorder | null = null;
+let recordOwnerId = "";
 
 const ADJACENT_EPS = 0.001;
 
@@ -164,8 +183,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   undoStack: [],
   redoStack: [],
   applyingRemote: false,
+  recording: false,
+  recordTrackId: null,
+  recordStartBeat: 0,
+  recordEvent: null,
 
   async loadProject(id, ownerId) {
+    get().cancelRecording();
     set({ loading: true });
     audioEngine.stop();
     let project: Project | null = null;
@@ -269,7 +293,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       audio: "Audio Track",
       bus: "Bus",
     };
-    const colors = ["#ef4444", "#3b82f6", "#fbbf24", "#10b981", "#8b5cf6", "#0ea5e9"];
+    // Vivid, evenly spaced hues so neighbouring tracks are easy to tell apart on the timeline.
+    const colors = ["#ff4d6a", "#3d8bff", "#ffc53d", "#2fd890", "#a06bff", "#27c8e8", "#ff8a3d", "#ff5fb0"];
     mutate(
       set,
       get,
@@ -313,9 +338,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const t = get().project?.state.tracks.find((x) => x.id === id);
     if (t) get().updateTrack(id, { solo: !t.solo });
   },
+  /** Only audio tracks can be armed, and only one at a time (there is a single microphone input). */
   toggleArm(id) {
-    const t = get().project?.state.tracks.find((x) => x.id === id);
-    if (t) get().updateTrack(id, { armed: !t.armed });
+    if (get().recording) return;
+    const target = get().project?.state.tracks.find((x) => x.id === id);
+    if (!target || target.type !== "audio") return;
+    const arm = !target.armed;
+    mutate(set, get, (p) => ({
+      ...p,
+      state: {
+        ...p.state,
+        tracks: p.state.tracks.map((t) => ({ ...t, armed: t.id === id ? arm : false })),
+      },
+    }), { remix: false });
   },
 
   selectTrack(id) {
@@ -569,6 +604,121 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ selectedTrackId: trackId ?? get().selectedTrackId, selectedClipId: clipId });
   },
 
+  /**
+   * Record from the microphone onto the armed audio track, starting at the playhead. The rest of the
+   * project plays along so the performer can hear it. Errors are reported through `recordEvent`.
+   */
+  async startRecording(ownerId) {
+    const { project, recording } = get();
+    if (!project || recording) return;
+    const fail = (code: RecordErrorCode, message?: string) =>
+      set({ recordEvent: { kind: "error", code, message } });
+
+    if (useCollabStore.getState().readOnly) return fail("read-only");
+    const tracks = project.state.tracks;
+    const armed = tracks.filter((t) => t.armed && t.type === "audio");
+    const target = armed.find((t) => t.id === get().selectedTrackId) ?? armed[0];
+    if (!target) return fail("no-track");
+
+    const recorder = new MicRecorder();
+    try {
+      await recorder.open(); // permission prompt happens here, before the take starts
+    } catch (err) {
+      return fail(err instanceof RecordError ? err.code : "failed", (err as Error).message);
+    }
+    mic = recorder;
+    recordOwnerId = ownerId;
+
+    if (get().isPlaying) get().pause();
+    const startBeat = get().positionBeats;
+    try {
+      await get().play();
+      recorder.begin();
+    } catch (err) {
+      recorder.cancel();
+      mic = null;
+      audioEngine.stop();
+      stopRaf();
+      set({ isPlaying: false });
+      return fail("failed", (err as Error).message);
+    }
+    set({ recording: true, recordTrackId: target.id, recordStartBeat: startBeat, recordEvent: null });
+  },
+
+  /** Finish the take: stop playback, encode to WAV, store it as an asset and drop it on the track as a clip. */
+  async stopRecording() {
+    const recorder = mic;
+    if (!recorder) return;
+    mic = null;
+    const { project, recordTrackId, recordStartBeat } = get();
+
+    audioEngine.pause();
+    stopRaf();
+    set({ recording: false, isPlaying: false, recordTrackId: null });
+    if (!project || !recordTrackId) {
+      recorder.cancel();
+      return;
+    }
+    const fail = (code: RecordErrorCode, message?: string) =>
+      set({ recordEvent: { kind: "error", code, message } });
+
+    try {
+      const blob = await recorder.stop();
+      const track = project.state.tracks.find((t) => t.id === recordTrackId);
+      const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "-");
+      const take = await encodeTake(blob, `Recording ${track?.name ?? ""} ${stamp}.wav`.replace(/\s+/g, " "));
+
+      let asset;
+      try {
+        asset = await assetService.upload(recordOwnerId, take.file);
+      } catch (err) {
+        return fail("save-failed", (err as Error).message);
+      }
+      const duration = asset.duration > 0 ? asset.duration : take.duration;
+      await audioEngine.loadAsset(asset.id, take.data);
+
+      const spb = 60 / (get().project?.state.bpm ?? project.state.bpm);
+      const clip: Clip = {
+        id: uid("c_"),
+        assetId: asset.id,
+        name: asset.name.replace(/\.wav$/i, ""),
+        start: recordStartBeat,
+        duration: duration / spb,
+        offset: 0,
+        type: "audio",
+        color: track?.color,
+      };
+      mutate(set, get, (p) => ({
+        ...p,
+        state: {
+          ...p.state,
+          tracks: p.state.tracks.map((t) =>
+            t.id === recordTrackId ? { ...t, clips: [...t.clips, clip] } : t
+          ),
+        },
+      }), { remix: false, undoable: true });
+      set({
+        positionBeats: recordStartBeat + clip.duration,
+        selectedTrackId: recordTrackId,
+        selectedClipId: clip.id,
+        recordEvent: { kind: "saved", name: clip.name },
+      });
+    } catch (err) {
+      fail(err instanceof RecordError ? err.code : "failed", (err as Error).message);
+    }
+  },
+
+  cancelRecording() {
+    if (!mic) return;
+    mic.cancel();
+    mic = null;
+    set({ recording: false, recordTrackId: null });
+  },
+
+  clearRecordEvent() {
+    set({ recordEvent: null });
+  },
+
   async play() {
     const { project } = get();
     if (!project) return;
@@ -579,18 +729,27 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   pause() {
+    if (mic) {
+      void get().stopRecording();
+      return;
+    }
     const pos = audioEngine.pause();
     stopRaf();
     set({ isPlaying: false, positionBeats: pos });
   },
 
   stop() {
+    if (mic) {
+      void get().stopRecording();
+      return;
+    }
     audioEngine.stop();
     stopRaf();
     set({ isPlaying: false, positionBeats: 0 });
   },
 
   seek(beat) {
+    if (get().recording) return; // moving the playhead would desync the take
     const wasPlaying = get().isPlaying;
     if (wasPlaying) audioEngine.pause();
     set({ positionBeats: Math.max(0, beat) });
@@ -615,6 +774,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   tick() {
     if (!get().isPlaying) return;
     const pos = audioEngine.getPositionBeats();
+    // While recording the take may run past the end of the project, so neither loop nor stop.
+    if (get().recording) {
+      set({ positionBeats: pos });
+      return;
+    }
     if (get().loopOn && pos >= audioEngine.lengthInBeats) {
       get().seek(0);
       if (get().isPlaying) void get().play();

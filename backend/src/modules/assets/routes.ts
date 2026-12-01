@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { mkdirSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 import { unlink } from "fs/promises";
 import { join, extname } from "path";
 import { query } from "../../db/pool.js";
@@ -32,8 +32,13 @@ const upload = multer({
   },
 });
 
+/**
+ * `missing` is true when the DB row exists but the file is gone from disk
+ * (e.g. ephemeral storage on Render wiped after a redeploy).
+ */
 function mapAsset(row: AssetRow) {
   return {
+    missing: !existsSync(row.file_path),
     id: row.id,
     ownerId: row.owner_id,
     name: row.name,
@@ -66,6 +71,13 @@ router.get("/:id/download", requireAuth, async (req: AuthRequest, res, next) => 
     );
     if (!rows[0]) {
       res.status(404).json({ error: "Asset not found" });
+      return;
+    }
+    if (!existsSync(rows[0].file_path)) {
+      res.status(410).json({
+        error: "This file is no longer on the server. Please upload it again.",
+        code: "file_missing",
+      });
       return;
     }
     res.download(rows[0].file_path, rows[0].name);

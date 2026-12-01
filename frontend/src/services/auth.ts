@@ -2,7 +2,7 @@ import { apiFetch, isApiMode, setToken } from "../lib/api";
 import { getDB } from "../lib/db";
 import { uid } from "../lib/id";
 import { getSessionUserId, setSessionUserId } from "../lib/session";
-import type { User, ProfileMeta } from "../types";
+import type { User, UserRole, ProfileMeta } from "../types";
 
 export type ProfileUpdate = Partial<Pick<User, "username" | "email" | "bio">> & {
   profileMeta?: ProfileMeta;
@@ -73,6 +73,15 @@ export const authService = {
     if (!user) throw new Error(`No demo ${role} account available.`);
     setSessionUserId(user.id);
     return user;
+  },
+
+  /** Step 1 checks the email. Step 2, with a password, replaces the stored hash. */
+  async resetPassword(email: string, password?: string): Promise<void> {
+    if (!isApiMode()) throw new Error("Password reset needs the server.");
+    await apiFetch("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(password ? { email, password } : { email }),
+    });
   },
 
   async signup(input: SignupInput): Promise<User> {

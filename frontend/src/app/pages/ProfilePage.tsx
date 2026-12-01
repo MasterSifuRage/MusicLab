@@ -64,14 +64,14 @@ function artistColor(name: string) {
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-[11px] text-[#888888] font-semibold uppercase tracking-wider mb-3">
+    <h3 className="text-[11px] text-ml-fg-muted font-semibold mb-3">
       {children}
     </h3>
   );
 }
 
 function EmptyHint({ text }: { text: string }) {
-  return <p className="text-[12px] text-[#666666] italic">{text}</p>;
+  return <p className="text-[12px] text-ml-fg-subtle italic">{text}</p>;
 }
 
 function ProfileCover({
@@ -110,7 +110,7 @@ function ProfileCover({
               type="button"
               onClick={onRemove}
               disabled={processing}
-              className="bg-[#1e1e1e]/90 text-[#888888] px-3 py-2 rounded-lg border border-[#3e3e42] hover:text-[#e11d48] hover:border-[#e11d48]/40 transition-colors text-[11px] font-medium backdrop-blur-sm disabled:opacity-60"
+              className="bg-ml-canvas/90 text-ml-fg-muted px-3 py-2 rounded-lg border border-ml-line hover:text-ml-danger-text hover:border-ml-danger/40 transition-colors text-[11px] font-medium backdrop-blur-sm disabled:opacity-60"
             >
               {removeLabel}
             </button>
@@ -119,7 +119,7 @@ function ProfileCover({
             type="button"
             onClick={onPick}
             disabled={processing}
-            className="bg-[#1e1e1e]/90 text-[#eeeeee] px-4 py-2 rounded-lg border border-[#3e3e42] flex items-center gap-1.5 hover:bg-[#333333] transition-colors text-[12px] font-medium backdrop-blur-sm disabled:opacity-60"
+            className="bg-ml-canvas/90 text-ml-fg-strong px-4 py-2 rounded-lg border border-ml-line flex items-center gap-1.5 hover:bg-ml-raised transition-colors text-[12px] font-medium backdrop-blur-sm disabled:opacity-60"
           >
             {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
             {editLabel}
@@ -190,7 +190,7 @@ function ProfileAvatar({
             <button
               type="button"
               onClick={onRemove}
-              className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-[#1e1e1e] border border-[#3e3e42] text-[#888888] hover:text-[#e11d48] hover:border-[#e11d48]/40 flex items-center justify-center z-10"
+              className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-ml-canvas border border-ml-line text-ml-fg-muted hover:text-ml-danger-text hover:border-ml-danger/40 flex items-center justify-center z-10"
               aria-label={removeLabel}
             >
               <X className="w-3.5 h-3.5" />
@@ -240,13 +240,13 @@ export function ProfilePage() {
     images: { ...savedImages },
   });
 
-  const avatarGradient = isAdmin ? "from-[#e11d48] to-[#0ea5e9]" : "from-[#0ea5e9] to-[#059669]";
+  const avatarGradient = isAdmin ? "from-ml-danger to-ml-accent" : "from-ml-accent to-ml-ok";
   const coverGradient = isAdmin
-    ? "from-[#e11d48]/50 to-[#0ea5e9]/50"
-    : "from-[#0284c7]/50 to-[#4338ca]/50";
+    ? "from-ml-danger to-ml-purple"
+    : "from-ml-accent to-ml-purple";
   const sidebarCoverGradient = isAdmin
-    ? "from-[#e11d48]/40 to-[#0ea5e9]/40"
-    : "from-[#0284c7]/40 to-[#4338ca]/40";
+    ? "from-ml-danger to-ml-purple"
+    : "from-ml-accent to-ml-purple";
 
   const displayImages = isEditing ? form.images : savedImages;
 
@@ -390,11 +390,11 @@ export function ProfilePage() {
     <SidebarLayout
       title="MusicLab"
       sidebarLinks={sidebarLinks}
-      avatarColor={isAdmin ? "from-[#e11d48] to-[#0ea5e9]" : "from-[#0ea5e9] to-[#059669]"}
+      avatarColor={isAdmin ? "from-ml-danger to-ml-accent" : "from-ml-accent to-ml-ok"}
       headerCenter={
         <div>
-          <h1 className="text-[14px] text-[#eeeeee] font-medium tracking-wide">{t(locale, "profile.title")}</h1>
-          <p className="text-[11px] text-[#888888] mt-0.5">{t(locale, "profile.subtitle")}</p>
+          <h1 className="text-[16px] text-ml-fg-strong font-bold tracking-tight">{t(locale, "profile.title")}</h1>
+          <p className="text-[11px] text-ml-fg-muted mt-0.5">{t(locale, "profile.subtitle")}</p>
         </div>
       }
     >
@@ -416,11 +416,11 @@ export function ProfilePage() {
       <div className="p-6 max-w-6xl mx-auto w-full">
         <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
           <aside className="space-y-4 lg:sticky lg:top-6">
-            <div className="bg-[#252526] rounded-2xl border border-[#3e3e42] overflow-hidden shadow-lg">
+            <div className="bg-ml-surface rounded-2xl border border-ml-line overflow-hidden shadow-lg">
               <ProfileCover
                 url={displayImages.coverUrl}
                 gradientClass={sidebarCoverGradient}
-                heightClass="h-24 border-b border-[#3e3e42]"
+                heightClass="h-24 border-b border-ml-line"
                 isEditing={isEditing}
                 editLabel={t(locale, "profile.editCover")}
                 removeLabel={t(locale, "profile.removeCover")}
@@ -438,7 +438,7 @@ export function ProfilePage() {
                   url={displayImages.avatarUrl}
                   gradientClass={avatarGradient}
                   sizeClass="w-20 h-20"
-                  borderClass="border-4 border-[#252526]"
+                  borderClass="border-4 border-ml-surface"
                   isEditing={isEditing}
                   changeLabel={t(locale, "profile.changeAvatar")}
                   removeLabel={t(locale, "profile.removeAvatar")}
@@ -452,40 +452,40 @@ export function ProfilePage() {
                   processing={processingAvatar}
                 />
                 <div className="mt-4">
-                  <h2 className="text-[16px] text-[#eeeeee] font-medium truncate">{user.username}</h2>
-                  <p className="text-[12px] text-[#0ea5e9]/80 truncate mt-0.5">@{user.username.toLowerCase()}</p>
-                  <div className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-md bg-[#1e1e1e] border border-[#3e3e42] text-[11px]">
-                    <Shield className="w-3.5 h-3.5 text-[#0ea5e9]" />
-                    <span className="text-[#eeeeee]">{roleLabel}</span>
+                  <h2 className="text-[16px] text-ml-fg-strong font-medium truncate">{user.username}</h2>
+                  <p className="text-[12px] text-ml-accent-text/80 truncate mt-0.5">@{user.username.toLowerCase()}</p>
+                  <div className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-md bg-ml-canvas border border-ml-line text-[11px]">
+                    <Shield className="w-3.5 h-3.5 text-ml-accent-text" />
+                    <span className="text-ml-fg-strong">{roleLabel}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#252526] rounded-xl border border-[#3e3e42] p-4 space-y-3 text-[12px]">
+            <div className="bg-ml-surface rounded-2xl border border-ml-line p-4 space-y-3 text-[12px]">
               {!isAdmin && projectCount !== null && (
                 <div className="flex items-center justify-between">
-                  <span className="text-[#888888] flex items-center gap-2">
+                  <span className="text-ml-fg-muted flex items-center gap-2">
                     <FolderOpen className="w-4 h-4" />
                     {t(locale, "profile.projects")}
                   </span>
-                  <span className="text-[#eeeeee] font-medium">{projectCount}</span>
+                  <span className="text-ml-fg-strong font-medium">{projectCount}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-[#888888]">{t(locale, "profile.memberSince")}</span>
-                <span className="text-[#eeeeee] font-medium">{memberSince}</span>
+                <span className="text-ml-fg-muted">{t(locale, "profile.memberSince")}</span>
+                <span className="text-ml-fg-strong font-medium">{memberSince}</span>
               </div>
               <Link
                 to={settingsPath}
-                className="flex items-center justify-center gap-2 w-full mt-1 py-2.5 rounded-lg border border-[#3e3e42] text-[#cccccc] hover:text-white hover:bg-[#2a2a2d] hover:border-[#0ea5e9]/40 transition-colors"
+                className="flex items-center justify-center gap-2 w-full mt-1 py-2.5 rounded-lg border border-ml-line text-ml-fg hover:text-ml-fg-strong hover:bg-ml-hover hover:border-ml-accent/40 transition-colors"
               >
                 <Settings className="w-4 h-4" />
                 {t(locale, "profile.openSettings")}
               </Link>
             </div>
 
-            <div className="bg-[#252526] rounded-xl border border-[#3e3e42] p-4 space-y-5 text-[12px]">
+            <div className="bg-ml-surface rounded-2xl border border-ml-line p-4 space-y-5 text-[12px]">
               <div>
                 <SectionTitle>{t(locale, "profile.inspiredBy")}</SectionTitle>
                 {isEditing ? (
@@ -497,12 +497,12 @@ export function ProfilePage() {
                         onChange={(e) => setArtistInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addArtist())}
                         placeholder={t(locale, "profile.addArtist")}
-                        className="flex-1 min-w-0 bg-[#1e1e1e] text-[#cccccc] px-3 py-2 rounded-lg border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none"
+                        className="flex-1 min-w-0 bg-ml-canvas text-ml-fg px-3 py-2 rounded-lg border border-ml-line focus:border-ml-accent focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={addArtist}
-                        className="shrink-0 px-3 py-2 rounded-lg bg-[#333333] border border-[#3e3e42] text-[#eeeeee] hover:bg-[#444444] transition-colors"
+                        className="shrink-0 px-3 py-2 rounded-lg bg-ml-raised border border-ml-line text-ml-fg-strong hover:bg-ml-raised-hover transition-colors"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -511,7 +511,7 @@ export function ProfilePage() {
                       {form.labels.inspiredBy.map((artist) => (
                         <span
                           key={artist}
-                          className="inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-[#1e1e1e] border border-[#3e3e42]"
+                          className="inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-ml-canvas border border-ml-line"
                         >
                           <span
                             className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
@@ -519,11 +519,11 @@ export function ProfilePage() {
                           >
                             {artistInitials(artist)}
                           </span>
-                          <span className="text-[#eeeeee]">{artist}</span>
+                          <span className="text-ml-fg-strong">{artist}</span>
                           <button
                             type="button"
                             onClick={() => removeArtist(artist)}
-                            className="text-[#888888] hover:text-[#e11d48] ml-0.5"
+                            className="text-ml-fg-muted hover:text-ml-danger-text ml-0.5"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -541,7 +541,7 @@ export function ProfilePage() {
                         >
                           {artistInitials(artist)}
                         </span>
-                        <span className="text-[#eeeeee] font-medium">{artist}</span>
+                        <span className="text-ml-fg-strong font-medium">{artist}</span>
                       </div>
                     ))}
                   </div>
@@ -564,8 +564,8 @@ export function ProfilePage() {
                           onClick={() => toggleLabel("talents", opt.id)}
                           className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition-colors ${
                             selected
-                              ? "bg-[#0ea5e9]/15 border-[#0ea5e9]/50 text-[#eeeeee]"
-                              : "bg-[#1e1e1e] border-[#3e3e42] text-[#888888] hover:text-[#cccccc] hover:border-[#555555]"
+                              ? "bg-ml-accent/15 border-ml-accent/50 text-ml-fg-strong"
+                              : "bg-ml-canvas border-ml-line text-ml-fg-muted hover:text-ml-fg hover:border-ml-fg-subtle"
                           }`}
                         >
                           <Icon className="w-4 h-4 shrink-0" />
@@ -581,8 +581,8 @@ export function ProfilePage() {
                       if (!opt) return null;
                       const Icon = opt.icon;
                       return (
-                        <div key={id} className="flex items-center gap-2 text-[#eeeeee]">
-                          <Icon className="w-4 h-4 text-[#888888] shrink-0" />
+                        <div key={id} className="flex items-center gap-2 text-ml-fg-strong">
+                          <Icon className="w-4 h-4 text-ml-fg-muted shrink-0" />
                           <span>{t(locale, opt.labelKey)}</span>
                         </div>
                       );
@@ -607,8 +607,8 @@ export function ProfilePage() {
                           onClick={() => toggleLabel("genres", opt.id)}
                           className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition-colors ${
                             selected
-                              ? "bg-[#8b5cf6]/15 border-[#8b5cf6]/50 text-[#eeeeee]"
-                              : "bg-[#1e1e1e] border-[#3e3e42] text-[#888888] hover:text-[#cccccc] hover:border-[#555555]"
+                              ? "bg-ml-purple/15 border-ml-purple/50 text-ml-fg-strong"
+                              : "bg-ml-canvas border-ml-line text-ml-fg-muted hover:text-ml-fg hover:border-ml-fg-subtle"
                           }`}
                         >
                           <Icon className="w-4 h-4 shrink-0" />
@@ -624,8 +624,8 @@ export function ProfilePage() {
                       if (!opt) return null;
                       const Icon = opt.icon;
                       return (
-                        <div key={id} className="flex items-center gap-2 text-[#eeeeee]">
-                          <Icon className="w-4 h-4 text-[#888888] shrink-0" />
+                        <div key={id} className="flex items-center gap-2 text-ml-fg-strong">
+                          <Icon className="w-4 h-4 text-ml-fg-muted shrink-0" />
                           <span>{t(locale, opt.labelKey)}</span>
                         </div>
                       );
@@ -638,11 +638,11 @@ export function ProfilePage() {
             </div>
           </aside>
 
-          <section className="bg-[#252526] rounded-2xl border border-[#3e3e42] shadow-lg overflow-hidden">
+          <section className="bg-ml-surface rounded-2xl border border-ml-line shadow-lg overflow-hidden">
             <ProfileCover
               url={displayImages.coverUrl}
               gradientClass={coverGradient}
-              heightClass="h-36 border-b border-[#3e3e42]"
+              heightClass="h-36 border-b border-ml-line"
               isEditing={isEditing}
               editLabel={t(locale, "profile.editCover")}
               removeLabel={t(locale, "profile.removeCover")}
@@ -656,13 +656,13 @@ export function ProfilePage() {
               processing={processingCover}
             />
 
-            <div className="px-6 sm:px-8 py-4 flex flex-wrap justify-end gap-2 border-b border-[#3e3e42] bg-[#252526]">
+            <div className="px-6 sm:px-8 py-4 flex flex-wrap justify-end gap-2 border-b border-ml-line bg-ml-surface">
               {isEditing ? (
                 <>
                   <button
                     type="button"
                     onClick={handleCancel}
-                    className="flex items-center gap-1.5 bg-[#1e1e1e] border border-[#3e3e42] text-[#888888] px-4 py-2 rounded-lg hover:text-[#eeeeee] hover:bg-[#333333] transition-colors text-[12px] font-medium"
+                    className="flex items-center gap-1.5 bg-ml-canvas border border-ml-line text-ml-fg-muted px-4 py-2 rounded-lg hover:text-ml-fg-strong hover:bg-ml-raised transition-colors text-[12px] font-medium"
                   >
                     <X className="w-4 h-4" />
                     {t(locale, "profile.cancel")}
@@ -671,7 +671,7 @@ export function ProfilePage() {
                     type="button"
                     onClick={handleSave}
                     disabled={processingAvatar || processingCover}
-                    className="flex items-center gap-1.5 bg-[#059669] text-white px-4 py-2 rounded-lg hover:bg-[#047857] transition-colors text-[12px] font-medium disabled:opacity-60"
+                    className="flex items-center gap-1.5 bg-ml-ok text-white px-4 py-2 rounded-full hover:bg-ml-ok-hover transition-colors text-[12px] font-medium disabled:opacity-60"
                   >
                     <Save className="w-4 h-4" />
                     {t(locale, "profile.save")}
@@ -681,7 +681,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-1.5 bg-[#333333] border border-[#3e3e42] text-[#eeeeee] px-4 py-2 rounded-lg hover:bg-[#444444] transition-colors text-[12px] font-medium"
+                  className="flex items-center gap-1.5 bg-ml-raised border border-ml-line text-ml-fg-strong px-4 py-2 rounded-lg hover:bg-ml-raised-hover transition-colors text-[12px] font-medium"
                 >
                   <Pencil className="w-4 h-4" />
                   {t(locale, "profile.edit")}
@@ -691,12 +691,12 @@ export function ProfilePage() {
 
             <div className="px-6 sm:px-8 py-6 space-y-5 text-[12px]">
               {isEditing && (
-                <div className="flex items-center gap-4 p-4 rounded-xl border border-[#3e3e42] bg-[#1e1e1e]/60">
+                <div className="flex items-center gap-4 p-4 rounded-2xl border border-ml-line bg-ml-canvas/60">
                   <ProfileAvatar
                     url={form.images.avatarUrl}
                     gradientClass={avatarGradient}
                     sizeClass="w-16 h-16"
-                    borderClass="border-2 border-[#3e3e42]"
+                    borderClass="border-2 border-ml-line"
                     isEditing
                     changeLabel={t(locale, "profile.changeAvatar")}
                     removeLabel={t(locale, "profile.removeAvatar")}
@@ -710,8 +710,8 @@ export function ProfilePage() {
                     processing={processingAvatar}
                   />
                   <div>
-                    <p className="text-[#eeeeee] font-medium mb-1">{t(locale, "profile.changeAvatar")}</p>
-                    <p className="text-[11px] text-[#888888] leading-relaxed">
+                    <p className="text-ml-fg-strong font-medium mb-1">{t(locale, "profile.changeAvatar")}</p>
+                    <p className="text-[11px] text-ml-fg-muted leading-relaxed">
                       JPG, PNG, WebP or GIF. Recommended square image, at least 200×200px.
                     </p>
                   </div>
@@ -720,68 +720,68 @@ export function ProfilePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-[#888888] mb-1.5 font-medium">{t(locale, "profile.username")}</label>
+                  <label className="block text-ml-fg-muted mb-1.5 font-medium">{t(locale, "profile.username")}</label>
                   {isEditing ? (
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ml-fg-subtle" />
                       <input
                         type="text"
                         value={form.username}
                         onChange={(e) => setForm({ ...form, username: e.target.value })}
-                        className="w-full bg-[#1e1e1e] text-[#cccccc] pl-9 pr-4 py-2.5 rounded-lg border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none transition-colors"
+                        className="w-full bg-ml-canvas text-ml-fg pl-9 pr-4 py-2.5 rounded-lg border border-ml-line focus:border-ml-accent focus:outline-none transition-colors"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 bg-[#1a1a1a] px-4 py-3 rounded-lg border border-[#3e3e42]">
-                      <User className="w-4 h-4 text-[#666666] shrink-0" />
-                      <span className="text-[#eeeeee]">{form.username}</span>
+                    <div className="flex items-center gap-2 bg-ml-sunken px-4 py-3 rounded-lg border border-ml-line">
+                      <User className="w-4 h-4 text-ml-fg-subtle shrink-0" />
+                      <span className="text-ml-fg-strong">{form.username}</span>
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-[#888888] mb-1.5 font-medium">{t(locale, "profile.email")}</label>
+                  <label className="block text-ml-fg-muted mb-1.5 font-medium">{t(locale, "profile.email")}</label>
                   {isEditing ? (
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#666666]" />
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ml-fg-subtle" />
                       <input
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        className="w-full bg-[#1e1e1e] text-[#cccccc] pl-9 pr-4 py-2.5 rounded-lg border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none transition-colors"
+                        className="w-full bg-ml-canvas text-ml-fg pl-9 pr-4 py-2.5 rounded-lg border border-ml-line focus:border-ml-accent focus:outline-none transition-colors"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 bg-[#1a1a1a] px-4 py-3 rounded-lg border border-[#3e3e42]">
-                      <Mail className="w-4 h-4 text-[#666666] shrink-0" />
-                      <span className="text-[#eeeeee]">{form.email}</span>
+                    <div className="flex items-center gap-2 bg-ml-sunken px-4 py-3 rounded-lg border border-ml-line">
+                      <Mail className="w-4 h-4 text-ml-fg-subtle shrink-0" />
+                      <span className="text-ml-fg-strong">{form.email}</span>
                     </div>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#888888] mb-1.5 font-medium">{t(locale, "profile.role")}</label>
-                <div className="flex items-center gap-2 bg-[#1a1a1a] px-4 py-3 rounded-lg border border-[#3e3e42]">
-                  <Shield className="w-4 h-4 text-[#0ea5e9] shrink-0" />
-                  <span className="text-[#eeeeee] font-medium">{roleLabel}</span>
-                  <span className="text-[10px] text-[#666666] ml-auto">({t(locale, "profile.roleNote")})</span>
+                <label className="block text-ml-fg-muted mb-1.5 font-medium">{t(locale, "profile.role")}</label>
+                <div className="flex items-center gap-2 bg-ml-sunken px-4 py-3 rounded-lg border border-ml-line">
+                  <Shield className="w-4 h-4 text-ml-accent-text shrink-0" />
+                  <span className="text-ml-fg-strong font-medium">{roleLabel}</span>
+                  <span className="text-[10px] text-ml-fg-subtle ml-auto">({t(locale, "profile.roleNote")})</span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#888888] mb-1.5 font-medium">{t(locale, "profile.bio")}</label>
+                <label className="block text-ml-fg-muted mb-1.5 font-medium">{t(locale, "profile.bio")}</label>
                 {isEditing ? (
                   <textarea
                     value={form.bio}
                     onChange={(e) => setForm({ ...form, bio: e.target.value })}
                     rows={5}
-                    className="w-full bg-[#1e1e1e] text-[#cccccc] p-4 rounded-lg border border-[#3e3e42] focus:border-[#0ea5e9] focus:outline-none transition-colors resize-none leading-relaxed"
+                    className="w-full bg-ml-canvas text-ml-fg p-4 rounded-lg border border-ml-line focus:border-ml-accent focus:outline-none transition-colors resize-none leading-relaxed"
                     placeholder={t(locale, "profile.bioPlaceholder")}
                   />
                 ) : (
-                  <div className="bg-[#1a1a1a] px-4 py-3 rounded-lg border border-[#3e3e42] min-h-[120px]">
-                    <p className="text-[#cccccc] leading-relaxed whitespace-pre-wrap">
+                  <div className="bg-ml-sunken px-4 py-3 rounded-lg border border-ml-line min-h-[120px]">
+                    <p className="text-ml-fg leading-relaxed whitespace-pre-wrap">
                       {form.bio || t(locale, "profile.notSet")}
                     </p>
                   </div>

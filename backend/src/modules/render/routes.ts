@@ -99,7 +99,10 @@ router.get("/jobs/:jobId/download", requireAuth, async (req: AuthRequest, res, n
       return;
     }
     if (!existsSync(job.output_path)) {
-      res.status(404).json({ error: "Output file missing" });
+      res.status(410).json({
+        error: "The rendered file is no longer available. Please export again.",
+        code: "file_missing",
+      });
       return;
     }
     res.download(job.output_path, `musiclab-render-${job.project_id}.wav`);

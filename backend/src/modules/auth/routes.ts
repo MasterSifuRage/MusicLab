@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { query } from "../../db/pool.js";
+import { getAccountBlock } from "../../lib/accountStatus.js";
 import { uid } from "../../lib/id.js";
 import { toPublicUser } from "../../lib/user.js";
 import { requireAuth, signToken, type AuthRequest } from "../../middleware/auth.js";
@@ -32,9 +33,14 @@ async function findByIdentifier(identifier: string): Promise<UserRow | null> {
 router.post("/signup", async (req, res, next) => {
   try {
     const input = signupSchema.parse(req.body);
-    const existing = await findByIdentifier(input.email);
-    if (existing) {
+    const emailOwner = await findByIdentifier(input.email);
+    if (emailOwner) {
       res.status(409).json({ error: "An account with that email already exists." });
+      return;
+    }
+    const usernameOwner = await findByIdentifier(input.username);
+    if (usernameOwner) {
+      res.status(409).json({ error: "That username is already taken." });
       return;
     }
     const id = uid("u_");
@@ -47,6 +53,33 @@ router.post("/signup", async (req, res, next) => {
     const user = toPublicUser(rows[0]);
     const token = signToken({ sub: user.id, role: user.role });
     res.status(201).json({ user, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const resetSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(4).optional(),
+});
+
+/** Confirm the email, then store a new password. There is no mail server, so the new password is set on this request. */
+router.post("/reset-password", async (req, res, next) => {
+  try {
+    const input = resetSchema.parse(req.body);
+    const email = input.email.trim().toLowerCase();
+    const { rows } = await query<UserRow>(`SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1`, [email]);
+    if (!rows[0]) {
+      res.status(404).json({ error: "No account uses that email." });
+      return;
+    }
+    if (!input.password) {
+      res.json({ ok: true });
+      return;
+    }
+    const hash = await bcrypt.hash(input.password, 10);
+    await query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [hash, rows[0].id]);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
@@ -65,8 +98,9 @@ router.post("/login", async (req, res, next) => {
       res.status(401).json({ error: "Invalid password." });
       return;
     }
-    if (row.status === "Banned") {
-      res.status(403).json({ error: "This account has been banned." });
+    const block = getAccountBlock(row);
+    if (block) {
+      res.status(403).json(block);
       return;
     }
     const user = toPublicUser(row);
@@ -96,10 +130,23 @@ const profileLabelsSchema = z.object({
   genres: z.array(z.string().max(32)).max(20).optional(),
 });
 
+const settingsSchema = z.object({
+  emailNotifications: z.boolean().optional(),
+  defaultPrivacy: z.enum(["public", "private"]).optional(),
+  snapToGrid: z.boolean().optional(),
+  autoScroll: z.boolean().optional(),
+  hqPreview: z.boolean().optional(),
+  adminAlerts: z.boolean().optional(),
+  compactTables: z.boolean().optional(),
+  autoRefreshDashboard: z.boolean().optional(),
+  enhancedAuditTrail: z.boolean().optional(),
+});
+
 const profileMetaSchema = z.object({
   avatarUrl: z.string().max(400_000).nullable().optional(),
   coverUrl: z.string().max(800_000).nullable().optional(),
   locale: z.enum(["en", "vi"]).optional(),
+  settings: settingsSchema.optional(),
   labels: profileLabelsSchema.optional(),
 });
 
@@ -118,10 +165,20 @@ router.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
     const values: unknown[] = [];
     let i = 1;
     if (patch.username) {
+      const owner = await findByIdentifier(patch.username);
+      if (owner && owner.id !== req.user!.sub) {
+        res.status(409).json({ error: "That username is already taken." });
+        return;
+      }
       fields.push(`username = $${i++}`);
       values.push(patch.username);
     }
     if (patch.email) {
+      const owner = await findByIdentifier(patch.email);
+      if (owner && owner.id !== req.user!.sub) {
+        res.status(409).json({ error: "An account with that email already exists." });
+        return;
+      }
       fields.push(`email = $${i++}`);
       values.push(patch.email);
     }
@@ -130,8 +187,18 @@ router.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
       values.push(patch.bio);
     }
     if (patch.profileMeta !== undefined) {
+      // Merge into the stored meta so a partial patch (e.g. only `settings`) never wipes other keys.
+      const { rows: cur } = await query<UserRow>(`SELECT profile_meta FROM users WHERE id = $1`, [req.user!.sub]);
+      const existing = cur[0]?.profile_meta ?? {};
+      const merged = {
+        ...existing,
+        ...patch.profileMeta,
+        ...(patch.profileMeta.settings
+          ? { settings: { ...(existing.settings ?? {}), ...patch.profileMeta.settings } }
+          : {}),
+      };
       fields.push(`profile_meta = $${i++}`);
-      values.push(patch.profileMeta);
+      values.push(merged);
     }
     if (fields.length === 0) {
       res.status(400).json({ error: "No fields to update" });
