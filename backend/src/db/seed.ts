@@ -24,10 +24,35 @@ export async function ensureDemoAccounts() {
   console.log("Demo accounts ready: creator@musiclab.com, admin@musiclab.com (password: demo1234)");
 }
 
+/**
+ * The sample reports used to be free text. Link them to real rows so "Take action"
+ * does something: the content report targets the demo project, the account report
+ * targets the seeded spammer. Safe to run on every migrate (only touches unlinked rows).
+ */
+export async function linkSeedReports() {
+  await query(
+    `UPDATE admin_reports
+     SET project_id = 'p_summer_demo', reported_user_id = $1, reported_user = 'creator', track = 'Summer Vibes',
+         reporter_id = (SELECT id FROM users WHERE username = 'djmaster')
+     WHERE category = 'content' AND type = 'Copyright Infringement'
+       AND project_id IS NULL AND status = 'open'
+       AND EXISTS (SELECT 1 FROM projects WHERE id = 'p_summer_demo')`,
+    [CREATOR_ID]
+  );
+  await query(
+    `UPDATE admin_reports r
+     SET reported_user_id = u.id, reporter_id = (SELECT id FROM users WHERE username = 'producer_pro')
+     FROM users u
+     WHERE r.category = 'account' AND r.type = 'Spam Account' AND r.reported_user_id IS NULL
+       AND r.status = 'open' AND u.username = r.reported_user`
+  );
+}
+
 /** Extra demo users, sample project, admin reports — skipped if already present. */
 export async function seedSampleData() {
   const { rows } = await query(`SELECT 1 FROM projects WHERE id = 'p_summer_demo' LIMIT 1`);
   if (rows[0]) {
+    await linkSeedReports();
     console.log("Sample data already present, skipping.");
     return;
   }
@@ -92,6 +117,8 @@ export async function seedSampleData() {
      ($2, 'System backup completed', 'System')`,
     [uid("log_"), uid("log_")]
   );
+
+  await linkSeedReports();
 
   console.log("Sample data seeded (projects, admin reports/logs).");
 }

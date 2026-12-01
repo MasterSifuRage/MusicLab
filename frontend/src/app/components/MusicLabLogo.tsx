@@ -27,7 +27,7 @@ interface MusicLabBrandProps {
 export function MusicLabBrand({
   logoSize = 32,
   className = "",
-  titleClassName = "text-xl text-[#eeeeee] font-bold tracking-widest uppercase",
+  titleClassName = "text-xl text-ml-fg-strong font-bold tracking-widest uppercase",
 }: MusicLabBrandProps) {
   return (
     <span className={`inline-flex items-center gap-2 min-w-0 ${className}`}>

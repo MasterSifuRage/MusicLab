@@ -145,23 +145,23 @@ export function PianoRoll({
   };
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[#1a1a1a]">
+    <div className="flex flex-col h-full w-full overflow-hidden bg-ml-sunken">
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Pitch labels */}
-        <div className="w-10 shrink-0 border-r border-[#3e3e42] overflow-hidden bg-[#252526] flex flex-col">
-          <div className="h-5 border-b border-[#3e3e42] shrink-0" />
+        <div className="w-10 shrink-0 border-r border-ml-line overflow-hidden bg-ml-surface flex flex-col">
+          <div className="h-5 border-b border-ml-line shrink-0" />
           <div className="flex-1 overflow-hidden">
             {pitches.map((p) => (
               <div
                 key={p}
-                className={`h-[14px] text-[8px] font-mono flex items-center justify-end pr-1 ${p % 12 === 0 ? "text-[#888]" : "text-[#555]"}`}
+                className={`h-[14px] text-[8px] font-mono flex items-center justify-end pr-1 ${p % 12 === 0 ? "text-ml-fg-muted" : "text-ml-fg-subtle"}`}
               >
                 {p % 12 === 0 ? pitchLabel(p) : ""}
               </div>
             ))}
           </div>
           <div
-            className="shrink-0 border-t border-[#3e3e42] text-[8px] text-[#666] flex items-center justify-end pr-1"
+            className="shrink-0 border-t border-ml-line text-[8px] text-ml-fg-subtle flex items-center justify-end pr-1"
             style={{ height: VEL_LANE_H }}
           >
             Vel
@@ -176,11 +176,11 @@ export function PianoRoll({
           onScroll={(e) => syncVelScroll(e.currentTarget.scrollLeft)}
         >
           <div
-            className="h-5 border-b border-[#3e3e42] bg-[#2d2d2d] sticky top-0 z-10 flex text-[9px] font-mono text-[#666]"
+            className="h-5 border-b border-ml-line bg-ml-hover sticky top-0 z-10 flex text-[9px] font-mono text-ml-fg-subtle"
             style={{ width: clip.duration * pxPerBeat }}
           >
             {Array.from({ length: Math.ceil(clip.duration) }).map((_, i) => (
-              <div key={i} className="border-l border-[#444] pl-1" style={{ width: pxPerBeat }}>
+              <div key={i} className="border-l border-ml-raised-hover pl-1" style={{ width: pxPerBeat }}>
                 {i + 1}
               </div>
             ))}
@@ -190,14 +190,14 @@ export function PianoRoll({
             {pitches.map((p, i) => (
               <div
                 key={p}
-                className={`absolute left-0 right-0 border-b ${p % 12 === 0 ? "border-[#444]" : "border-[#2a2a2b]"}`}
+                className={`absolute left-0 right-0 border-b ${p % 12 === 0 ? "border-ml-raised-hover" : "border-ml-hover"}`}
                 style={{ top: i * ROW_H, height: ROW_H }}
               />
             ))}
             {Array.from({ length: Math.ceil(clip.duration) + 1 }).map((_, i) => (
               <div
                 key={`v${i}`}
-                className="absolute top-0 bottom-0 border-l border-[#333] pointer-events-none"
+                className="absolute top-0 bottom-0 border-l border-ml-raised pointer-events-none"
                 style={{ left: i * pxPerBeat }}
               />
             ))}
@@ -236,8 +236,8 @@ export function PianoRoll({
       </div>
 
       {/* Velocity lane */}
-      <div className="flex border-t border-[#3e3e42] shrink-0 bg-[#1e1e1e]">
-        <div className="w-10 shrink-0 border-r border-[#3e3e42]" style={{ height: VEL_LANE_H }} />
+      <div className="flex border-t border-ml-line shrink-0 bg-ml-canvas">
+        <div className="w-10 shrink-0 border-r border-ml-line" style={{ height: VEL_LANE_H }} />
         <div
           ref={velRef}
           className="flex-1 overflow-hidden relative"
@@ -248,7 +248,7 @@ export function PianoRoll({
               {[32, 64, 96].map((v) => (
                 <div
                   key={v}
-                  className="absolute left-0 right-0 border-t border-[#444]"
+                  className="absolute left-0 right-0 border-t border-ml-raised-hover"
                   style={{ top: `${(1 - v / 127) * 100}%` }}
                 />
               ))}
@@ -276,7 +276,7 @@ export function PianoRoll({
       </div>
 
       {!readOnly && (
-        <p className="shrink-0 px-2 py-1 text-[10px] text-[#555] border-t border-[#3e3e42]">
+        <p className="shrink-0 px-2 py-1 text-[10px] text-ml-fg-subtle border-t border-ml-line">
           Double-click add note · drag velocity bars below · right-click delete
         </p>
       )}

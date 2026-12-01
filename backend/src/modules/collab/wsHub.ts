@@ -3,6 +3,7 @@ import type { Server } from "http";
 import jwt from "jsonwebtoken";
 import { config } from "../../config.js";
 import { query } from "../../db/pool.js";
+import { getAccountBlock } from "../../lib/accountStatus.js";
 import { canEdit, canView, getProjectRole } from "../../lib/projectAccess.js";
 import type { JwtPayload, ProjectRow } from "../../types.js";
 
@@ -37,6 +38,15 @@ function presenceList(projectId: string) {
   }));
 }
 
+/** Drops every live collaboration socket of a user (used when an admin bans or suspends them). */
+export function disconnectUser(userId: string) {
+  for (const room of rooms.values()) {
+    for (const client of [...room]) {
+      if (client.userId === userId) client.ws.close(4005, "account unavailable");
+    }
+  }
+}
+
 export function attachCollabWebSocket(server: Server) {
   const wss = new WebSocketServer({ server, path: "/ws" });
 
@@ -58,17 +68,23 @@ export function attachCollabWebSocket(server: Server) {
         return;
       }
 
+      // Same rule as the HTTP API: banned / suspended accounts can't connect.
+      const { rows: userRows } = await query<{
+        username: string;
+        status: "Active" | "Banned";
+        suspended_until: Date | null;
+      }>(`SELECT username, status, suspended_until FROM users WHERE id = $1`, [payload.sub]);
+      if (!userRows[0] || getAccountBlock(userRows[0])) {
+        ws.close(4005, "account unavailable");
+        return;
+      }
+      const username = userRows[0].username;
+
       const role = await getProjectRole(payload.sub, projectId);
       if (!canView(role)) {
         ws.close(4004, "no access");
         return;
       }
-
-      const { rows: userRows } = await query<{ username: string }>(
-        `SELECT username FROM users WHERE id = $1`,
-        [payload.sub]
-      );
-      const username = userRows[0]?.username ?? "User";
 
       const { rows: projectRows } = await query<ProjectRow>(
         `SELECT * FROM projects WHERE id = $1`,

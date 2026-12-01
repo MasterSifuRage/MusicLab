@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { LogOut, User, ChevronLeft, ChevronRight } from "lucide-react";
+import { User, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
 import { useProfileImagesStore } from "../../store/profileImagesStore";
 import { t } from "../../lib/i18n";
 import { MusicLabLogo } from "./MusicLabLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface SidebarLink {
   icon: React.ElementType;
@@ -34,9 +35,8 @@ export function SidebarLayout({
   headerCenter,
   headerActions,
   children,
-  avatarColor = "from-[#ef4444] to-[#fbbf24]",
+  avatarColor = "from-ml-accent to-ml-ok",
 }: SidebarLayoutProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -46,6 +46,10 @@ export function SidebarLayout({
   const profileAvatarUrl = useProfileImagesStore((s) => s.images.avatarUrl);
   const hydrateImages = useProfileImagesStore((s) => s.hydrate);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pageTexture: React.CSSProperties = {
+    backgroundImage: "radial-gradient(color-mix(in srgb, var(--ml-fg-subtle) 28%, transparent) 1px, transparent 1px)",
+    backgroundSize: "22px 22px",
+  };
 
   useEffect(() => {
     if (user?.id) hydrateImages(user.id);
@@ -53,7 +57,7 @@ export function SidebarLayout({
 
   const handleLogout = () => {
     logout();
-    toast.success("Signed out.");
+    toast.success(t(locale, "auth.signedOut"));
     navigate("/login");
   };
 
@@ -68,28 +72,15 @@ export function SidebarLayout({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#1e1e1e] flex font-sans text-[13px] select-none text-[#cccccc]">
+    <div className="min-h-screen bg-ml-canvas flex font-sans text-[13px] select-none text-ml-fg">
       {/* Left Sidebar */}
-      <aside
-        className={`${
-          isCollapsed ? "w-14" : "w-56"
-        } bg-[#252526] border-r border-[#3e3e42] flex flex-col transition-all duration-150 shrink-0 z-30 overflow-visible relative`}
-      >
-        <button
-          type="button"
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-6 w-6 h-6 bg-[#333333] border border-[#3e3e42] rounded-full flex items-center justify-center text-[#cccccc] hover:bg-[#444444] hover:text-white transition-none z-50 shadow-lg"
-        >
-          {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-        </button>
-
-        <div className={`flex items-center gap-2.5 p-4 mb-2 border-b border-[#3e3e42] ${isCollapsed ? "justify-center" : ""}`}>
+      <aside className="w-[220px] bg-ml-surface/90 backdrop-blur border-r border-ml-line flex flex-col shrink-0 z-30 overflow-visible relative">
+        <div className="flex items-center gap-2.5 h-16 px-4 shrink-0">
           <MusicLabLogo size={28} />
-          {!isCollapsed && <span className="text-[14px] text-[#eeeeee] font-medium tracking-wide truncate">{title}</span>}
+          <span className="text-[15px] text-ml-fg-strong font-semibold tracking-normal truncate">{title}</span>
         </div>
 
-        <nav className="flex-1 flex flex-col gap-1 px-3 py-2 overflow-y-auto no-scrollbar font-medium">
+        <nav className="flex-1 flex flex-col gap-1 px-3 py-2 overflow-y-auto no-scrollbar">
           {sidebarLinks.map((link, idx) => {
             const Icon = link.icon;
             const isActive =
@@ -103,92 +94,90 @@ export function SidebarLayout({
 
             const content = (
               <>
-                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-white" : "text-[#888888]"}`} />
-                {!isCollapsed && <span className="truncate text-[13px]">{link.label}</span>}
+                <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? "text-ml-accent-text" : "text-ml-fg-subtle"}`} />
+                <span className="truncate text-[13px]">{link.label}</span>
               </>
             );
 
-            const className = `flex items-center gap-3 py-2 rounded-md transition-colors ${
-              isCollapsed ? "justify-center px-0" : "px-3"
-            } ${
+            const className = `flex items-center gap-3 h-10 rounded-lg px-3 transition-colors ${
               isActive
-                ? "bg-[#37373d] text-white border border-[#3e3e42] shadow-sm"
-                : "text-[#888888] hover:text-[#cccccc] hover:bg-[#2a2a2d] border border-transparent"
+                ? "bg-ml-raised text-ml-fg-strong font-semibold"
+                : "text-ml-fg-muted font-medium hover:text-ml-fg-strong hover:bg-ml-hover"
             }`;
 
             if (link.path) {
               return (
-                <Link key={idx} to={link.path} className={className} title={isCollapsed ? link.label : undefined}>
+                <Link key={idx} to={link.path} className={className}>
                   {content}
                 </Link>
               );
             }
 
             return (
-              <button
-                key={idx}
-                onClick={() => link.id && onLinkClick?.(link.id)}
-                className={`w-full ${className}`}
-                title={isCollapsed ? link.label : undefined}
-              >
+              <button key={idx} onClick={() => link.id && onLinkClick?.(link.id)} className={`w-full ${className}`}>
                 {content}
               </button>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#3e3e42]">
-          <button
-            onClick={handleLogout}
-            className={`w-full flex items-center gap-3 py-2 rounded-md text-[#e11d48] hover:bg-[#e11d48]/10 hover:border-[#e11d48]/30 border border-transparent transition-colors font-medium ${
-              isCollapsed ? "justify-center px-0" : "px-3"
-            }`}
-            title={isCollapsed ? "Log Out" : undefined}
-          >
-            <LogOut className="w-4 h-4 flex-shrink-0" />
-            {!isCollapsed && <span>{t(locale, "nav.logout")}</span>}
-          </button>
+        <div className="p-3 mt-auto">
+          <img
+            src="/marketing/cover-mixer.jpg"
+            alt={t(locale, "sidebar.artAlt")}
+            className="aspect-square w-full rounded-xl object-cover"
+          />
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#1e1e1e] min-w-0 relative z-10">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-ml-canvas min-w-0 relative z-10">
         {/* Top Header */}
-        <header className="bg-[#252526] border-b border-[#3e3e42] px-5 py-2 h-14 flex items-center justify-between flex-shrink-0 z-50">
-          <div className="flex-1 text-[13px] font-sans">{headerCenter}</div>
-          <div className="flex items-center gap-3">
+        <header className="bg-ml-surface/90 backdrop-blur border-b border-ml-line px-6 h-16 flex items-center justify-between flex-shrink-0 z-50">
+          <div className="flex-1 min-w-0 text-[13px] font-sans">{headerCenter}</div>
+          <div className="flex items-center gap-2">
             {headerActions}
-            
+            <ThemeToggle />
+
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className={`w-8 h-8 rounded-full border border-[#3e3e42] hover:brightness-110 transition-none overflow-hidden ${
-                  profileAvatarUrl ? "bg-[#1e1e1e]" : `bg-gradient-to-br ${avatarColor}`
+                aria-label={t(locale, "nav.profile")}
+                aria-expanded={showProfileMenu}
+                className={`w-9 h-9 rounded-full ring-2 ring-transparent hover:ring-ml-accent/40 transition-shadow overflow-hidden ${
+                  profileAvatarUrl ? "bg-ml-canvas" : `bg-gradient-to-br ${avatarColor}`
                 }`}
               >
-                {profileAvatarUrl && (
-                  <img src={profileAvatarUrl} alt="" className="w-full h-full object-cover" />
-                )}
+                {profileAvatarUrl && <img src={profileAvatarUrl} alt="" className="w-full h-full object-cover" />}
               </button>
-              
+
               {showProfileMenu && (
-                <div className="absolute right-0 top-full mt-2 w-40 bg-[#252526] border border-[#3e3e42] rounded-xl shadow-xl py-1 z-50 overflow-hidden">
+                <div className="absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-xl border border-ml-line bg-ml-surface py-2 shadow-ml-pop z-50">
+                  {user && (
+                    <div className="px-4 pb-2 pt-1.5">
+                      <p className="truncate text-[14px] font-semibold text-ml-fg-strong">{user.username}</p>
+                      <p className="truncate text-[12px] text-ml-fg-muted">{user.email}</p>
+                    </div>
+                  )}
+                  <div className="mx-3 border-t border-ml-line" />
                   <Link
                     to="/profile"
-                    className={`w-full flex items-center gap-2 px-3 py-1.5 transition-none text-left ${
+                    onClick={() => setShowProfileMenu(false)}
+                    className={`mx-1.5 mt-1 flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-[14px] transition-colors ${
                       location.pathname === "/profile"
-                        ? "text-white bg-[#04395e]"
-                        : "text-[#cccccc] hover:text-white hover:bg-[#04395e]"
+                        ? "bg-ml-raised font-semibold text-ml-fg-strong"
+                        : "text-ml-fg hover:bg-ml-hover hover:text-ml-fg-strong"
                     }`}
                   >
-                    <User className="w-3.5 h-3.5" />
+                    <User className="h-[18px] w-[18px] text-ml-fg-muted" />
                     <span>{t(locale, "nav.profile")}</span>
                   </Link>
+                  <div className="mx-3 my-1 border-t border-ml-line" />
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-[#e11d48] hover:bg-[#e11d48]/10 transition-none text-left"
+                    className="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-[14px] text-ml-fg-strong transition-colors hover:bg-ml-hover"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    <X className="h-[18px] w-[18px] text-ml-fg-muted" />
                     <span>{t(locale, "nav.logout")}</span>
                   </button>
                 </div>
@@ -198,11 +187,8 @@ export function SidebarLayout({
         </header>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto no-scrollbar relative">
-          <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "linear-gradient(90deg, #252526 1px, transparent 1px), linear-gradient(90deg, rgba(37,37,38,0.4) 1px, transparent 1px)", backgroundSize: "120px 100%, 30px 100%", opacity: 0.2 }} />
-          <div className="relative z-10 h-full">
-             {children}
-          </div>
+        <div className="flex-1 overflow-y-auto relative bg-ml-canvas" style={pageTexture}>
+          <div className="h-full">{children}</div>
         </div>
       </main>
     </div>

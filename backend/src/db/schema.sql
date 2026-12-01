@@ -86,3 +86,40 @@ CREATE TABLE IF NOT EXISTS admin_logs (
   admin TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ---------------------------------------------------------------------------
+-- Moderation (reports, takedown, suspension) and in-app notifications
+-- ---------------------------------------------------------------------------
+
+-- Temporary suspension: the account can't log in or call the API until this time.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ;
+
+-- Non-destructive takedown: the project is forced Private and can't be published
+-- until an admin restores it. Nothing is deleted.
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS takedown_at TIMESTAMPTZ;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS takedown_reason TEXT;
+
+-- Reports keep their history: resolved reports are marked, never deleted.
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS reporter_id TEXT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS reported_user_id TEXT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'
+  CHECK (status IN ('open', 'actioned', 'dismissed'));
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS action TEXT;
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS resolved_by TEXT;
+ALTER TABLE admin_reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS idx_admin_reports_status ON admin_reports(status);
+
+-- `type` + `data` (not pre-rendered text) so the client can localise the message.
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  link TEXT,
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);

@@ -1,4 +1,4 @@
-import { apiBase, apiFetch, getToken, isApiMode } from "../lib/api";
+import { ApiError, apiBase, apiFetch, getToken, isApiMode } from "../lib/api";
 import type { RenderJob } from "../types";
 
 export const renderService = {
@@ -38,7 +38,10 @@ export const renderService = {
     const token = getToken();
     if (!url || !token) throw new Error("Cannot download");
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error("Download failed");
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(body.error ?? "Download failed", res.status);
+    }
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

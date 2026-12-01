@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { z } from "zod";
 import { query } from "../../db/pool.js";
 import { uid } from "../../lib/id.js";
@@ -27,7 +27,18 @@ function mapProject(row: ProjectRow) {
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
     state: row.state,
+    /** Set while an admin has taken the project down; it can't be made Public until restored. */
+    takedown: row.takedown_at
+      ? { at: row.takedown_at.toISOString(), reason: row.takedown_reason ?? null }
+      : null,
   };
+}
+
+function takenDown(res: Response) {
+  res.status(403).json({
+    error: "This project was taken down by a moderator and can't be published until it is restored.",
+    code: "taken_down",
+  });
 }
 
 router.get("/", requireAuth, async (req: AuthRequest, res, next) => {
@@ -100,6 +111,10 @@ router.put("/:id", requireAuth, async (req: AuthRequest, res, next) => {
       })
       .parse(req.body);
 
+    // An editor opened before the takedown still holds status "Public" and sends it on every
+    // save. Ignore it instead of failing, so saving keeps working; the project stays Private.
+    if (access.project.takedown_at) input.status = undefined;
+
     const fields: string[] = ["updated_at = NOW()"];
     const values: unknown[] = [];
     let i = 1;
@@ -133,6 +148,10 @@ router.patch("/:id/privacy", requireAuth, async (req: AuthRequest, res, next) =>
       return;
     }
     const nextStatus = access.project.status === "Public" ? "Private" : "Public";
+    if (nextStatus === "Public" && access.project.takedown_at) {
+      takenDown(res);
+      return;
+    }
     await query(`UPDATE projects SET status = $1, updated_at = NOW() WHERE id = $2`, [
       nextStatus,
       param(req.params.id),

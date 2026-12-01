@@ -74,7 +74,10 @@ export const assetService = {
       const res = await fetch(`${apiBase()}/api/assets/${assetId}/download`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error("Asset data not found");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new ApiError(body.error ?? "Asset data not found", res.status);
+      }
       return res.arrayBuffer();
     }
     const db = await getDB();

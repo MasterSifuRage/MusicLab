@@ -1,89 +1,128 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Bell, Plus, Play, Trash2, Edit2, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, Edit2, X, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarLayout } from "../components/SidebarLayout";
 import { SettingsPanel } from "../components/SettingsPanel";
+import { NotificationBell } from "../components/NotificationBell";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
-import { t } from "../../lib/i18n";
+import { t, tf, type I18nKey, type Locale } from "../../lib/i18n";
 import { creatorSidebarLinks } from "../../lib/dashboardNav";
 import { projectService } from "../../services/projects";
 import { getSettings } from "../../lib/session";
 import { timeAgo } from "../../lib/format";
 import type { Project } from "../../types";
 
-const trendingTracks = [
-  { id: 1, title: "Midnight Dreams", artist: "DJMaster", plays: "1.2M" },
-  { id: 2, title: "Electric Soul", artist: "SynthWave", plays: "980K" },
-  { id: 3, title: "Urban Jungle", artist: "BeatMaker", plays: "750K" },
+const COVERS = [
+  "/marketing/cover-neon.jpg",
+  "/marketing/cover-mixer.jpg",
+  "/marketing/cover-phones.jpg",
+  "/marketing/cover-synth.jpg",
 ];
 
-function HomeView({ projects, username }: { projects: Project[]; username: string }) {
-  return (
-    <div className="p-6">
-      <h1 className="text-[18px] text-[#eeeeee] mb-1 font-medium">Hello, {username}</h1>
-      <p className="text-[13px] text-[#888888] mb-8">Ready to make some music today?</p>
+function coverSrc(id: string) {
+  let n = 0;
+  for (let i = 0; i < id.length; i++) n = (n + id.charCodeAt(i)) % COVERS.length;
+  return COVERS[n];
+}
 
-      <section className="mb-8">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-[12px] text-[#888888] font-medium uppercase tracking-wider">Recent Projects</h2>
-          <Link to="/dashboard?tab=projects" className="text-[#0ea5e9] hover:text-[#38bdf8] text-[12px] transition-colors">
-            View All
+/** Renders a translated sentence with `{name}` shown in bold quotes. */
+function NameMessage({ locale, k, name }: { locale: Locale; k: I18nKey; name: string }) {
+  const [before, after = ""] = t(locale, k).split("{name}");
+  return (
+    <>
+      {before}
+      <strong className="text-ml-fg-strong">"{name}"</strong>
+      {after}
+    </>
+  );
+}
+
+function HomeView({
+  projects,
+  username,
+  creating,
+  onCreate,
+}: {
+  projects: Project[];
+  username: string;
+  creating: boolean;
+  onCreate: () => void;
+}) {
+  const locale = useLocaleStore((s) => s.locale);
+  return (
+    <div className="p-6 xl:p-8">
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+      <div>
+      <h1 className="text-[28px] leading-tight text-ml-fg-strong mb-1 font-bold tracking-tight">
+        {tf(locale, "home.hello", { name: username })}
+      </h1>
+      <p className="mb-6 text-[14px] text-ml-fg-muted">{t(locale, "home.subtitle")}</p>
+
+      <div className="grid grid-cols-1 gap-4">
+        <button
+          type="button"
+          onClick={onCreate}
+          disabled={creating}
+          className="flex items-center gap-4 bg-ml-surface border border-ml-line rounded-2xl p-3 text-left hover:bg-ml-hover transition-colors disabled:opacity-60"
+        >
+          <img src={COVERS[0]} alt="" className="h-20 w-20 rounded-xl object-cover shrink-0" />
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold text-ml-fg-strong">{t(locale, "home.newMusic")}</span>
+            <span className="block text-[12px] text-ml-fg-muted">{creating ? t(locale, "common.loading") : t(locale, "home.createFirst")}</span>
+          </span>
+        </button>
+        <Link
+          to="/library"
+          className="flex items-center gap-4 bg-ml-surface border border-ml-line rounded-2xl p-3 hover:bg-ml-hover transition-colors"
+        >
+          <img src={COVERS[2]} alt="" className="h-20 w-20 rounded-xl object-cover shrink-0" />
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold text-ml-fg-strong">{t(locale, "home.libraryCard")}</span>
+            <span className="block text-[12px] text-ml-fg-muted">{t(locale, "home.libraryHint")}</span>
+          </span>
+        </Link>
+      </div>
+      </div>
+
+      <section>
+        <div className="flex justify-between items-baseline mb-4">
+          <h2 className="text-[17px] text-ml-fg-strong font-bold tracking-tight">{t(locale, "home.recent")}</h2>
+          <Link to="/dashboard?tab=projects" className="text-ml-accent-text hover:underline text-[13px] font-semibold">
+            {t(locale, "home.viewAll")}
           </Link>
         </div>
         {projects.length === 0 ? (
-          <div className="bg-[#252526] border border-dashed border-[#3e3e42] rounded-xl p-10 text-center text-[#888888]">
-            <p className="text-[13px] mb-3">You have no projects yet.</p>
-            <Link to="/editor" className="inline-flex items-center gap-2 bg-[#0ea5e9] text-white px-4 py-2 rounded-lg text-[13px] font-medium hover:bg-[#0284c7] transition-colors">
-              <Plus className="w-4 h-4" /> Create your first project
-            </Link>
+          <div className="bg-ml-surface border border-dashed border-ml-line-strong rounded-2xl p-12 text-center text-ml-fg-muted">
+            <p className="text-[14px] mb-4">{t(locale, "home.noProjects")}</p>
+            <button
+              type="button"
+              onClick={onCreate}
+              disabled={creating}
+              className="inline-flex items-center gap-2 bg-ml-accent text-white px-5 h-10 rounded-full text-[13px] font-semibold hover:bg-ml-accent-hover transition-colors disabled:opacity-60"
+            >
+              <Plus className="w-4 h-4" /> {t(locale, "home.createFirst")}
+            </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.slice(0, 3).map((project) => (
-              <Link
-                key={project.id}
-                to={`/editor/${project.id}`}
-                className="group bg-[#252526] rounded-xl overflow-hidden hover:brightness-110 transition-all duration-200 border border-[#3e3e42] hover:border-[#0ea5e9]/50 shadow-sm"
-              >
-                <div className="h-28 relative" style={{ backgroundColor: project.coverColor }}>
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-                      <Play className="w-5 h-5 text-white ml-0.5" />
-                    </div>
-                  </div>
-                </div>
-                <div className="p-4">
-                  <h3 className="text-[#eeeeee] text-[14px] mb-1 truncate font-medium">{project.name}</h3>
-                  <p className="text-[12px] text-[#888888]">Last edited {timeAgo(project.updatedAt)}</p>
-                </div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
+            {projects.slice(0, 8).map((project) => (
+              <Link key={project.id} to={`/editor/${project.id}`} className="group min-w-0">
+                <img src={coverSrc(project.id)} alt="" className="aspect-square w-full rounded-xl object-cover" />
+                <h3 className="mt-2 text-[14px] font-semibold text-ml-fg-strong truncate group-hover:text-ml-accent-text">{project.name}</h3>
+                <p className="text-[12px] text-ml-fg-muted truncate">{timeAgo(project.updatedAt, locale)}</p>
               </Link>
             ))}
           </div>
         )}
       </section>
-
-      <section>
-        <h2 className="text-[12px] text-[#888888] mb-4 font-medium uppercase tracking-wider">Explore Trending Tracks</h2>
-        <div className="space-y-2">
-          {trendingTracks.map((track) => (
-            <div key={track.id} className="flex items-center gap-4 bg-[#252526] p-3 rounded-xl hover:bg-[#2a2a2d] transition-colors border border-[#3e3e42] shadow-sm">
-              <button className="w-10 h-10 bg-[#e11d48] rounded-full flex items-center justify-center hover:bg-[#be123c] transition-colors shadow-sm shadow-[#e11d48]/20">
-                <Play className="w-4 h-4 text-white ml-0.5" />
-              </button>
-              <div className="flex-1">
-                <h3 className="text-[#eeeeee] text-[14px] font-medium">{track.title}</h3>
-                <p className="text-[12px] text-[#888888]">{track.artist}</p>
-              </div>
-              <div className="text-[#888888] text-[12px] bg-[#1e1e1e] px-2 py-1 rounded-md border border-[#3e3e42]">{track.plays} plays</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
+
+type ProjectSort = "recent" | "name";
 
 function ProjectsView({
   projects,
@@ -94,72 +133,128 @@ function ProjectsView({
   loading: boolean;
   onProjectAction: (action: "edit" | "delete", project: Project) => void;
 }) {
+  const locale = useLocaleStore((s) => s.locale);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<ProjectSort>("recent");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = q ? projects.filter((p) => p.name.toLowerCase().includes(q)) : projects;
+    return [...filtered].sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name) : new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+  }, [projects, query, sort]);
+
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-[18px] text-[#eeeeee] font-medium">My Projects</h1>
-        <Link to="/editor" className="bg-[#0ea5e9] text-white hover:bg-[#0284c7] px-4 py-2 rounded-lg transition-colors flex items-center gap-2 text-[13px] font-medium shadow-sm shadow-[#0ea5e9]/20">
+    <div className="p-6 xl:p-8">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 className="text-[28px] leading-tight text-ml-fg-strong font-bold tracking-tight">{t(locale, "projects.title")}</h1>
+        <Link to="/editor" className="bg-ml-accent text-white hover:bg-ml-accent-hover px-5 h-10 rounded-full transition-colors flex items-center gap-2 text-[13px] font-semibold shadow-sm shadow-ml-accent/25">
           <Plus className="w-4 h-4" />
-          New Project
+          {t(locale, "projects.new")}
         </Link>
       </div>
 
-      <div className="bg-[#252526] rounded-xl border border-[#3e3e42] overflow-hidden shadow-sm">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="border-b border-[#3e3e42] bg-[#1e1e1e]">
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-2/5">Project Name</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Status</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px]">Last Edited</th>
-              <th className="text-left px-6 py-3 text-[#666666] font-medium uppercase tracking-wider text-[11px] w-24">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.id} className="border-b border-[#3e3e42]/50 hover:bg-[#2a2a2d] transition-colors group">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-md shadow-sm" style={{ backgroundColor: project.coverColor }} />
-                    <Link to={`/editor/${project.id}`} className="text-[#eeeeee] font-medium group-hover:text-[#0ea5e9] transition-colors">
-                      {project.name}
-                    </Link>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <span className={`inline-block px-2 py-1 text-[11px] rounded-md font-medium border ${
-                    project.status === "Public" ? "bg-[#059669]/10 text-[#059669] border-[#059669]/20" : "bg-[#1e1e1e] text-[#888888] border-[#3e3e42]"
-                  }`}>
-                    {project.status}
-                  </span>
-                </td>
-                <td className="px-6 py-4 text-[#888888]">{timeAgo(project.updatedAt)}</td>
-                <td className="px-6 py-4">
-                  <div className="flex gap-3">
-                    <button onClick={() => onProjectAction("edit", project)} className="text-[#888888] hover:text-[#0ea5e9] transition-colors p-1.5 rounded-md hover:bg-[#0ea5e9]/10">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => onProjectAction("delete", project)} className="text-[#888888] hover:text-[#e11d48] transition-colors p-1.5 rounded-md hover:bg-[#e11d48]/10">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {!loading && projects.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-[#888888]">No projects found. Create one to get started!</td>
-              </tr>
-            )}
-            {loading && (
-              <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-[#888888]">
-                  <Loader2 className="w-5 h-5 animate-spin inline" />
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <label className="relative min-w-[220px] flex-1">
+          <Search className="w-4 h-4 text-ml-fg-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t(locale, "projects.search")}
+            aria-label={t(locale, "projects.search")}
+            className="w-full h-10 pl-10 pr-3 bg-ml-surface border border-ml-line rounded-full text-[13px] text-ml-fg-strong placeholder:text-ml-fg-subtle focus:outline-none focus:border-ml-accent"
+          />
+        </label>
+        <div className="flex items-center gap-1 bg-ml-sunken rounded-full p-1" role="group" aria-label={t(locale, "projects.sort")}>
+          {(["recent", "name"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSort(key)}
+              aria-pressed={sort === key}
+              className={`px-4 h-8 rounded-full text-[12px] font-semibold transition-colors ${
+                sort === key ? "bg-ml-surface text-ml-fg-strong shadow-ml-card" : "text-ml-fg-muted hover:text-ml-fg-strong"
+              }`}
+            >
+              {t(locale, key === "recent" ? "projects.sort.recent" : "projects.sort.name")}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {loading && (
+        <p className="py-16 text-center text-ml-fg-muted">
+          <Loader2 className="inline h-5 w-5 animate-spin" />
+        </p>
+      )}
+      {!loading && projects.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-ml-line-strong bg-ml-surface/60 px-6 py-16 text-center text-ml-fg-muted">
+          {t(locale, "projects.empty")}
+        </p>
+      )}
+      {!loading && projects.length > 0 && visible.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-ml-line-strong bg-ml-surface/60 px-6 py-16 text-center text-ml-fg-muted">
+          {t(locale, "projects.noMatch")}
+        </p>
+      )}
+      {visible.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {visible.map((project) => (
+            <article key={project.id} className="flex gap-4 rounded-2xl border border-ml-line bg-ml-surface/80 p-4">
+              <img
+                src={coverSrc(project.id)}
+                alt=""
+                className="h-24 w-24 shrink-0 rounded-xl object-cover ring-1 ring-ml-line"
+              />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="truncate text-[16px] font-semibold text-ml-fg-strong">{project.name}</h2>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      project.status === "Public" ? "bg-ml-ok/10 text-ml-ok-text" : "bg-ml-raised text-ml-fg-muted"
+                    }`}
+                  >
+                    {t(locale, `projects.status.${project.status}` as I18nKey)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[12px] text-ml-fg-muted">{timeAgo(project.updatedAt, locale)}</p>
+                {project.takedown && (
+                  <p className="mt-1 text-[12px] text-ml-danger-text" title={project.takedown.reason ?? undefined}>
+                    {t(locale, "project.takenDown")}
+                  </p>
+                )}
+                <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => onProjectAction("edit", project)}
+                      aria-label={t(locale, "projects.togglePrivacy")}
+                      title={t(locale, "projects.togglePrivacy")}
+                      className="rounded-full p-2 text-ml-fg-muted hover:bg-ml-accent/10 hover:text-ml-accent-text"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => onProjectAction("delete", project)}
+                      aria-label={t(locale, "projects.delete")}
+                      title={t(locale, "projects.delete")}
+                      className="rounded-full p-2 text-ml-fg-muted hover:bg-ml-danger/10 hover:text-ml-danger-text"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <Link
+                    to={`/editor/${project.id}`}
+                    className="inline-flex h-9 items-center rounded-full border border-ml-line px-4 text-[13px] font-semibold text-ml-fg-strong hover:bg-ml-hover"
+                  >
+                    {t(locale, "projects.open")}
+                  </Link>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -177,7 +272,6 @@ export function CreatorDashboard() {
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showNotifPopup, setShowNotifPopup] = useState(false);
   const [actionPopup, setActionPopup] = useState<{ action: "edit" | "delete"; project: Project } | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -212,10 +306,15 @@ export function CreatorDashboard() {
     if (!actionPopup) return;
     if (actionPopup.action === "delete") {
       await projectService.remove(actionPopup.project.id);
-      toast.success(`Deleted "${actionPopup.project.name}".`);
+      toast.success(tf(locale, "projects.deleted", { name: actionPopup.project.name }));
     } else {
-      await projectService.togglePrivacy(actionPopup.project.id);
-      toast.success("Privacy updated.");
+      try {
+        await projectService.togglePrivacy(actionPopup.project.id);
+        toast.success(t(locale, "projects.privacyUpdated"));
+      } catch (err) {
+        // e.g. 403 when a moderator has taken the project down
+        toast.error(err instanceof Error ? err.message : t(locale, "projects.privacyFailed"));
+      }
     }
     setActionPopup(null);
     refresh();
@@ -228,7 +327,7 @@ export function CreatorDashboard() {
       case "settings":
         return <SettingsView />;
       default:
-        return <HomeView projects={projects} username={user.username} />;
+        return <HomeView projects={projects} username={user.username} creating={creating} onCreate={handleCreate} />;
     }
   };
 
@@ -237,80 +336,53 @@ export function CreatorDashboard() {
       title="MusicLab"
       sidebarLinks={sidebarLinks}
       activeId={tab}
-      avatarColor="from-[#0ea5e9] to-[#059669]"
+      avatarColor="from-ml-accent to-ml-ok"
       headerCenter={<div className="flex-1" />}
       headerActions={
         <>
           <button
             onClick={handleCreate}
             disabled={creating}
-            className="flex items-center gap-1.5 bg-[#059669] text-white px-3 py-1 rounded-[2px] hover:bg-[#047857] transition-none font-medium text-[11px] disabled:opacity-60"
+            className="flex items-center gap-1.5 bg-ml-accent text-white px-4 h-9 rounded-full hover:bg-ml-accent-hover transition-colors font-semibold text-[13px] disabled:opacity-60"
           >
-            {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+            {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {t(locale, "nav.createProject")}
           </button>
-          <div className="relative">
-            <button onClick={() => setShowNotifPopup(!showNotifPopup)} className="relative p-1 text-[#888888] hover:text-white transition-none hover:bg-[#333333] rounded-[2px]">
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-[2px] right-[2px] w-1.5 h-1.5 bg-[#e11d48] rounded-full border border-[#252526]" />
-            </button>
-
-            {showNotifPopup && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-[#252526] border border-[#3e3e42] rounded-xl shadow-2xl py-1 z-50 overflow-hidden text-[11px]">
-                <div className="px-3 py-2 border-b border-[#3e3e42] flex justify-between items-center bg-[#1e1e1e]">
-                  <span className="text-[#eeeeee] font-medium">Notifications</span>
-                  <button className="text-[10px] text-[#0ea5e9] hover:underline">Mark all read</button>
-                </div>
-                <div className="max-h-48 overflow-y-auto no-scrollbar">
-                  <div className="px-3 py-2 border-b border-[#3e3e42] hover:bg-[#2a2a2d] transition-colors cursor-pointer">
-                    <p className="text-[#eeeeee]">Your track "Summer Vibes" hit 1,000 plays!</p>
-                    <p className="text-[10px] text-[#888888] mt-0.5">2 hours ago</p>
-                  </div>
-                  <div className="px-3 py-2 border-b border-[#3e3e42] hover:bg-[#2a2a2d] transition-colors cursor-pointer bg-[#333333]/30">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9]" />
-                      <p className="text-[#eeeeee]">DJMaster liked your comment.</p>
-                    </div>
-                    <p className="text-[10px] text-[#888888] mt-0.5 ml-3">Yesterday</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <NotificationBell />
         </>
       }
     >
       {renderContent()}
 
       {actionPopup && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-[#252526] border border-[#3e3e42] rounded-xl p-5 w-full max-w-sm shadow-2xl text-[12px]">
-            <div className="flex justify-between items-center mb-4 border-b border-[#3e3e42] pb-2">
-              <h3 className="text-[15px] text-[#eeeeee] font-medium">
-                {actionPopup.action === "delete" ? "Delete Project" : "Edit Project Settings"}
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ml-scrim backdrop-blur-sm">
+          <div className="bg-ml-surface border border-ml-line rounded-2xl p-6 w-full max-w-sm shadow-ml-pop text-[12px]">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-[17px] text-ml-fg-strong font-bold tracking-tight">
+                {t(locale, actionPopup.action === "delete" ? "projects.dialog.deleteTitle" : "projects.dialog.editTitle")}
               </h3>
-              <button onClick={() => setActionPopup(null)} className="text-[#888888] hover:text-white transition-colors">
+              <button onClick={() => setActionPopup(null)} aria-label={t(locale, "common.cancel")} className="text-ml-fg-muted hover:text-ml-fg-strong transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-[#cccccc] mb-6 text-[13px] leading-relaxed">
-              {actionPopup.action === "delete" ? (
-                <>Are you sure you want to delete <strong className="text-white">"{actionPopup.project.name}"</strong>? This action cannot be undone.</>
-              ) : (
-                <>Do you want to toggle the privacy status of <strong className="text-white">"{actionPopup.project.name}"</strong>?</>
-              )}
+            <p className="text-ml-fg mb-6 text-[13px] leading-relaxed">
+              <NameMessage
+                locale={locale}
+                k={actionPopup.action === "delete" ? "projects.dialog.deleteBody" : "projects.dialog.toggleBody"}
+                name={actionPopup.project.name}
+              />
             </p>
 
             <div className="flex justify-end gap-2">
-              <button onClick={() => setActionPopup(null)} className="px-4 py-2 text-[#888888] hover:text-white hover:bg-[#333333] rounded-lg transition-colors border border-transparent">
-                Cancel
+              <button onClick={() => setActionPopup(null)} className="px-4 h-10 text-ml-fg-muted font-semibold hover:text-ml-fg-strong hover:bg-ml-hover rounded-full transition-colors">
+                {t(locale, "common.cancel")}
               </button>
               <button
                 onClick={executeAction}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors text-white ${actionPopup.action === "delete" ? "bg-[#e11d48] hover:bg-[#be123c]" : "bg-[#0ea5e9] hover:bg-[#0284c7]"}`}
+                className={`px-5 h-10 rounded-full font-semibold transition-colors text-white ${actionPopup.action === "delete" ? "bg-ml-danger hover:bg-ml-danger-hover" : "bg-ml-accent hover:bg-ml-accent-hover"}`}
               >
-                {actionPopup.action === "delete" ? "Delete" : "Toggle Privacy"}
+                {t(locale, actionPopup.action === "delete" ? "projects.delete" : "projects.togglePrivacy")}
               </button>
             </div>
           </div>

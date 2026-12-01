@@ -22,7 +22,8 @@ export function quantizeNotes(
 ): MidiNote[] {
   const minDur = division;
   return notes.map((n) => {
-    const start = Math.max(0, snapToGrid(n.start, division));
+    // A note snapped onto the clip's end would fall outside it, so keep room for one grid step.
+    const start = Math.min(Math.max(0, snapToGrid(n.start, division)), Math.max(0, clipDuration - minDur));
     let duration = Math.max(minDur, snapToGrid(n.duration, division));
     if (start + duration > clipDuration) {
       duration = Math.max(minDur, clipDuration - start);
