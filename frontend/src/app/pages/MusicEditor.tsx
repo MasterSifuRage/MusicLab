@@ -778,8 +778,10 @@ export function MusicEditor() {
               <div
                 ref={addMenuPanelRef}
                 role="menu"
+                data-theme="dark"
+                data-studio
                 style={{ top: addMenuPos.top, left: addMenuPos.left }}
-                className="fixed z-[80] w-72 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-ml-line bg-ml-surface py-1.5 shadow-ml-pop"
+                className="fixed z-[80] w-72 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-ml-line bg-ml-canvas py-1.5 shadow-ml-pop"
               >
                 <p className="px-3 pt-1 pb-1.5 text-[13px] font-bold tracking-tight text-ml-fg-strong">{t(locale, "ed.addTrack.menuTitle")}</p>
                 {ADD_TRACK_CHOICES.map((choice) => {
